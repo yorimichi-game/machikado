@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>まちかど宅配便</title>
+<meta name="claude:search" content="浅草の町（PLATEAU 3D都市モデル）で自転車やバイクに乗り、後ろから追う視点でお店の荷物を届ける3Dの配達ゲームの試作版。疲労・燃費・パンク・ドリフトがあり、稼いだお給料で乗り物を改造したりジムで鍛えたりできる。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#7bb661;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",system-ui,sans-serif;color:#2b2a33;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.box{position:fixed;background:#fffdf6ee;border:2px solid #2b2a33;border-radius:12px;box-shadow:0 3px 0 #2b2a3355}
+#hud{left:8px;top:calc(8px + env(safe-area-inset-top));padding:8px 10px;width:210px;font-size:12px;line-height:1.5}
+.bar{height:8px;background:#ddd6c4;border-radius:4px;overflow:hidden;margin:1px 0 4px}.bar i{display:block;height:100%}
+#btbar{left:50%;transform:translateX(-50%);top:calc(136px + env(safe-area-inset-top));padding:7px 14px;font-size:14px;font-weight:bold;white-space:nowrap;background:#2b2a33;color:#fff}
+.tg{display:inline-block;font-size:11px;line-height:1.5;padding:0 5px;margin:0 3px 2px 0;border-radius:6px;background:#f1ead8;font-weight:normal}
+.tw{background:#ffe1a8}.tm{background:#d7f0c8}.to{background:#dfe8ff}.tc{background:#f6d3e6}.st{color:#e0a000;letter-spacing:-1px}
+.ttl{font-size:24px;letter-spacing:2px}.setb{background:#f6f1e3;border-radius:10px;padding:8px 10px;margin:6px 0}
+.setb label{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.setb input[type=range]{flex:1}.setb input:not([type]){flex:1;font-size:15px;padding:5px 8px;border:2px solid #2b2a33;border-radius:8px}
+.setb span{width:28px;text-align:right}
+#job{left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));padding:6px 12px;font-size:12px;text-align:left;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini{right:8px;top:calc(8px + env(safe-area-inset-top));padding:3px;line-height:0}
+#msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:#2b2a33e6;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center;max-width:90vw}
+#joy{position:fixed;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#2b2a3333;border:2px solid #fff9}
+#knob{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#fffdf6;border:2px solid #2b2a33}
+#btns{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+button{font:inherit;font-weight:bold;color:#2b2a33;background:#ffd84d;border:2px solid #2b2a33;border-radius:12px;padding:9px 14px;box-shadow:0 3px 0 #2b2a33;cursor:pointer;font-size:14px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2a33}
+button:disabled{background:#d8d5cc;color:#807d75;cursor:default}
+button.sub{background:#fffdf6}
+#brake{white-space:nowrap;padding:0;font-size:13px;width:72px;height:72px;border-radius:50%;background:#ff8f7a}
+#stand{white-space:nowrap;padding:0;font-size:12px;width:72px;height:56px;border-radius:28px;background:#8fd6a8}#stand.on{background:#3bae6c;color:#fff}
+#mini{cursor:pointer}
+#modal{position:fixed;inset:0;background:#2b2a3399;display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#panel{background:#fffdf6;border:3px solid #2b2a33;border-radius:16px;width:min(460px,100%);max-height:100%;overflow:auto;padding:14px;font-size:13px;line-height:1.6;touch-action:pan-y}
+#panel h2{font-size:18px;margin-bottom:6px}#panel h3{font-size:14px;margin:10px 0 4px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed #b9b29d;padding:7px 0}
+.row button{flex:none;font-size:12px;padding:6px 10px}
+.rk{font-size:10px;background:#2b2a33;color:#ffd84d;border-radius:6px;padding:0 5px;font-weight:bold}.tn{font-size:10px;background:#ffe1a8;border-radius:6px;padding:0 5px}
+.treg{background:#ffd3df}.tev{background:#ffd6ec}.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #2b2a33;vertical-align:-2px;margin-right:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.tabs button{font-size:12px;padding:5px 9px}
+.dexg{display:flex;flex-wrap:wrap;gap:4px}.dexg span{background:#f6f1e3;border-radius:6px;padding:2px 6px;font-size:12px}.dexg .no{color:#a8a294}
+.dexr{border-top:1px dashed #b9b29d;padding:7px 0}.ep{font-size:12px;background:#fff6f8;border-radius:6px;padding:3px 7px;margin:3px 0}.ep.no{color:#a8a294;background:#f6f1e3}
+#photobar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:none;gap:6px;flex-wrap:wrap;justify-content:center}
+body.photo #hud,body.photo #mini,body.photo #job,body.photo #btbar,body.photo #joy,body.photo #btns{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="box" id="hud"></div>
+<div class="box" id="mini"><canvas id="mm" width="144" height="108"></canvas></div>
+<div class="box" id="job"></div>
+<div class="box" id="btbar" style="display:none"></div>
+<div id="msg"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="btns">
+  <button id="act" style="display:none"></button>
+  <button id="fix" style="display:none">パンクを修理</button>
+  <button id="board">仕事を受ける</button>
+  <button id="menu" class="sub">メニュー</button>
+  <button id="stand">ダンシング</button>
+  <button id="brake">ブレーキ</button>
+</div>
+<div id="photobar"><button data-p="l" class="sub">⟲</button><button data-p="r" class="sub">⟳</button><button data-p="u" class="sub">上</button><button data-p="d" class="sub">下</button><button data-p="i" class="sub">近く</button><button data-p="o" class="sub">遠く</button><button data-p="s">📸 撮る</button><button data-p="x" class="sub">もどる</button></div>
+<div id="modal"><div id="panel"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="world.js"></script>
+<script src="data.js"></script>
+<script src="traffic.js"></script>
+<script src="town.js"></script>
+<script src="senso.js"></script>
+<script src="vehicles.js"></script>
+<script>
+/* ---------- 3Dモデルの画像の読み込み方 ----------
+   標準では画像を fetch で読むが、公開先のページでは fetch で data: / blob: を読むことが禁止されていて、
+   画像入りのモデル（人・建物・車など）がまるごと読めず箱になる。<img> での読み込み（TextureLoader）に切り替える */
+if(window.THREE&&THREE.GLTFLoader){const P=THREE.GLTFLoader.prototype,_parse=P.parse;
+  P.parse=function(){if(!this._imgTex){this._imgTex=true;
+    this.register(ps=>{const tl=new THREE.TextureLoader(ps.options.manager);tl.setCrossOrigin(ps.options.crossOrigin||"anonymous");ps.textureLoader=tl;return{name:"img_texture_loader"};});}
+    return _parse.apply(this,arguments);};}
+/* ---------- 音（BGM・効果音）：すべてその場で合成するオリジナル曲 ---------- */
+(()=>{
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+// 決まった並びの乱数（ゲームの乱数を使わない）
+const lcg=s=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
+function mkEngine(ctx,out){
+  const E={ctx};
+  const master=ctx.createGain();master.gain.value=.9;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=8;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
+  master.connect(comp);comp.connect(out);
+  const sr=ctx.sampleRate,L=Math.floor(sr*2.4),ir=ctx.createBuffer(2,L,sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c),r=lcg(1234+c*777);for(let i=0;i<L;i++){const x=i/L;d[i]=(r()*2-1)*Math.pow(1-x,3.2)*(i<sr*.01?i/(sr*.01):1);}}
+  const rev=ctx.createConvolver();rev.buffer=ir;const revOut=ctx.createGain();revOut.gain.value=.32;rev.connect(revOut);revOut.connect(master);
+  const dl=ctx.createDelay(2),fb=ctx.createGain(),dlf=ctx.createBiquadFilter(),dlOut=ctx.createGain();
+  fb.gain.value=.32;dlf.type="lowpass";dlf.frequency.value=2600;dlOut.gain.value=.38;
+  dl.connect(dlf);dlf.connect(fb);fb.connect(dl);dlf.connect(dlOut);dlOut.connect(master);dlOut.connect(rev);
+  const nb=ctx.createBuffer(1,sr,sr);{const d=nb.getChannelData(0),r=lcg(4321);for(let i=0;i<d.length;i++)d[i]=r()*2-1;}
+  E.master=master;E.rev=rev;E.dl=dl;
+  E.bus=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(master);return g;};
+  const send=(node,t,rv,dv)=>{if(rv){const g=ctx.createGain();g.gain.value=rv;node.connect(g);g.connect(rev);}if(dv){const g=ctx.createGain();g.gain.value=dv;node.connect(g);g.connect(dl);}};
+  const envG=(t,a,peak,hold,rel)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.setTargetAtTime(0,t+a+hold,rel/4);return g;};
+  const decG=(t,a,peak,dec)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(0,t+a,dec/4);return g;};
+  // ドラム
+  E.kick=(d,t,v)=>{const o=ctx.createOscillator(),g=decG(t,.002,v,.32);o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(44,t+.13);o.connect(g);g.connect(d);o.start(t);o.stop(t+.5);
+    const c=ctx.createBufferSource();c.buffer=nb;const cf=ctx.createBiquadFilter();cf.type="highpass";cf.frequency.value=2500;const cg=decG(t,.001,v*.25,.012);c.connect(cf);cf.connect(cg);cg.connect(d);c.start(t,.3);c.stop(t+.03);};
+  E.snare=(d,t,v,rv=.18)=>{const n=ctx.createBufferSource();n.buffer=nb;const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=2200;f.Q.value=.7;const g=decG(t,.001,v,.16);n.connect(f);f.connect(g);g.connect(d);send(g,t,rv,0);n.start(t,(t*7.3)%0.5);n.stop(t+.3);
+    const o=ctx.createOscillator();o.type="triangle";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(150,t+.08);const og=decG(t,.001,v*.55,.07);o.connect(og);og.connect(d);o.start(t);o.stop(t+.2);};
+  E.rim=(d,t,v)=>{const o=ctx.createOscillator();o.type="square";o.frequency.value=1650;const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;f.Q.value=3;const g=decG(t,.001,v,.025);o.connect(f);f.connect(g);g.connect(d);send(g,t,.25,0);o.start(t);o.stop(t+.08);};
+  E.hat=(d,t,v,open)=>{const n=ctx.createBufferSource();n.buffer=nb;const f=ctx.createBiquadFilter();f.type="highpass";f.frequency.value=7200;const g=decG(t,.001,v,open?.16:.035);n.connect(f);f.connect(g);g.connect(d);n.start(t,(t*3.1)%0.6);n.stop(t+(open?.3:.08));};
+  E.shaker=(d,t,v)=>{const n=ctx.createBufferSource();n.buffer=nb;const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=6000;f.Q.value=1.2;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setTargetAtTime(0,t+.03,.02);n.connect(f);f.connect(g);g.connect(d);n.start(t,(t*5.7)%0.6);n.stop(t+.15);};
+  // ベース
+  E.bass=(d,t,dur,m,v,saw)=>{const f=mtof(m),o=ctx.createOscillator(),s=ctx.createOscillator();o.type=saw?"sawtooth":"triangle";o.frequency.value=f;s.frequency.value=f;
+    const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(saw?1400:900,t);lp.frequency.setTargetAtTime(saw?420:500,t,.08);lp.Q.value=saw?4:1;
+    const g=envG(t,.006,v,Math.max(.02,dur-.06),.08),sg=envG(t,.006,v*.6,Math.max(.02,dur-.06),.08);o.connect(lp);lp.connect(g);g.connect(d);s.connect(sg);sg.connect(d);o.start(t);s.start(t);o.stop(t+dur+.3);s.stop(t+dur+.3);};
+  // エレピ風（ふだんの曲の和音）
+  E.ep=(d,t,dur,m,v)=>{const f=mtof(m);[[1,1,"sine"],[2,.2,"sine"],[3.01,.09,"triangle"],[7.02,.025,"sine"]].forEach(([r,a,ty])=>{const o=ctx.createOscillator();o.type=ty;o.frequency.value=f*r;
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.006);g.gain.setTargetAtTime(v*a*.35,t+.006,.25);g.gain.setTargetAtTime(0,t+dur,.08);o.connect(g);g.connect(d);if(r===1)send(g,t,.35,0);o.start(t);o.stop(t+dur+.5);});};
+  // パッド
+  E.pad=(d,t,dur,m,v)=>{const f=mtof(m),lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1100;const g=envG(t,.35,v,Math.max(0,dur-.35),.5);lp.connect(g);g.connect(d);send(g,t,.5,0);
+    [-8,8].forEach(c=>{const o=ctx.createOscillator();o.type="sawtooth";o.frequency.value=f;o.detune.value=c;o.connect(lp);o.start(t);o.stop(t+dur+1);});};
+  // 口笛のようなメロディ（ふだん）
+  E.whistle=(d,t,dur,m,v)=>{const f=mtof(m),o=ctx.createOscillator(),o2=ctx.createOscillator();o.type="sine";o2.type="triangle";o.frequency.value=f;o2.frequency.value=f*2;
+    const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=5.4;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.006,t+Math.min(.25,dur));lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+    const g=envG(t,.03,v,Math.max(.01,dur-.05),.09),g2=ctx.createGain();g2.gain.value=.07;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(d);send(g,t,.3,.28);
+    [o,o2,lfo].forEach(x=>{x.start(t);x.stop(t+dur+.5);});};
+  // 木琴のような粒（ふだんの曲のアルペジオ）
+  E.mallet=(d,t,m,v)=>{const f=mtof(m);[[1,1],[4,.25],[9.8,.06]].forEach(([r,a])=>{const o=ctx.createOscillator();o.frequency.value=f*r;const g=decG(t,.002,v*a,r===1?.5:.12);o.connect(g);g.connect(d);if(r===1)send(g,t,.3,.2);o.start(t);o.stop(t+.8);});};
+  // 対戦の曲のリード・アルペジオ
+  E.lead=(d,t,dur,m,v)=>{const f=mtof(m),lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3200;lp.Q.value=2;const g=envG(t,.008,v,Math.max(.01,dur-.03),.07);
+    [["square",0,1],["sawtooth",7,.5]].forEach(([ty,dt,a])=>{const o=ctx.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;const og=ctx.createGain();og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(t+dur+.4);});
+    lp.connect(g);g.connect(d);send(g,t,.18,.32);};
+  E.arp=(d,t,m,v)=>{const o=ctx.createOscillator();o.type="square";o.frequency.value=mtof(m);const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(2400,t);lp.frequency.setTargetAtTime(700,t,.04);const g=decG(t,.002,v,.09);o.connect(lp);lp.connect(g);g.connect(d);send(g,t,.12,.15);o.start(t);o.stop(t+.25);};
+  // 自転車のベル（チリンチリーン）
+  E.bell=(d,t,v)=>{const ring=(t0,a,len)=>{const base=2650;[[1,1,len],[1.0037,.8,len],[1.496,.42,len*.7],[2.42,.3,len*.45],[3.31,.16,len*.3]].forEach(([r,amp,dc])=>{const o=ctx.createOscillator();o.frequency.value=base*r;const g=decG(t0,.0015,v*a*amp*.32,dc);o.connect(g);g.connect(d);send(g,t0,.25,0);o.start(t0);o.stop(t0+dc+.2);});
+      const c=ctx.createBufferSource();c.buffer=nb;const hf=ctx.createBiquadFilter();hf.type="highpass";hf.frequency.value=5000;const cg=decG(t0,.0005,v*a*.18,.01);c.connect(hf);hf.connect(cg);cg.connect(d);c.start(t0,(t0*9.1)%0.5);c.stop(t0+.03);};
+    ring(t,.75,.28);ring(t+.075,.6,.28);ring(t+.15,.85,.45);ring(t+.42,.7,.3);ring(t+.495,.6,.3);ring(t+.57,1,1.25);};
+  return E;}
+
+// ---------- 曲（オリジナル） ----------
+const N=(t,d,m)=>({t,d,m});
+function townSong(){const bpm=100,ev=[],bars=16;
+  const CH=[["Fmaj7",[53,57,60,64],41],["Em7|A7",[52,55,59,62],40,[55,57,61,64],45],["Dm7",[50,53,57,60],38],["Gm7|C7",[55,58,62,65],43,[52,55,58,60],36],
+            ["Fmaj7",[53,57,60,64],41],["Am7|D7",[52,55,57,60],45,[54,57,60,62],38],["Gm7",[55,58,62,65],43],["C7sus|C7",[53,55,58,60],36,[52,55,58,60],36],
+            ["Bbmaj7",[53,57,58,62],46],["Am7",[52,55,57,60],45],["Gm7",[55,58,62,65],43],["Fmaj7",[53,57,60,64],41],
+            ["Bbmaj7",[53,57,58,62],46],["Am7|D7",[52,55,57,60],45,[54,57,60,62],38],["Gm7|C7",[55,58,62,65],43,[52,55,58,60],36],["Fmaj7",[53,57,60,64],41]];
+  const MEL=[[[0,2,72],[2,1,69],[3,1,72],[4,2,74],[6,2,72]],[[0,3,69],[3,1,67],[4,4,64]],[[0,2,65],[2,1,69],[3,1,72],[4,2,77],[6,2,76]],[[0,3,74],[3,1,72],[4,4,70]],
+    [[0,2,72],[2,1,69],[3,1,72],[4,2,74],[6,2,76]],[[0,3,76],[3,1,74],[4,2,72],[6,2,69]],[[0,2,70],[2,2,69],[4,2,67],[6,2,65]],[[0,6,67],[6,1,69],[7,1,70]],
+    [[0,3,74],[3,1,72],[4,4,69]],[[0,2,72],[2,2,76],[4,4,72]],[[0,3,70],[3,1,69],[4,2,67],[6,2,70]],[[0,6,69],[6,2,72]],
+    [[0,3,74],[3,1,77],[4,4,74]],[[0,2,76],[2,2,72],[4,2,69],[6,2,66]],[[0,2,67],[2,2,70],[4,2,74],[6,2,76]],[[0,6,77]]];
+  const sw=b=>{const f=b%1;return Math.floor(b)+(Math.abs(f-.5)<.01?.56:f);}; // 軽いスイング
+  for(let bar=0;bar<bars;bar++){const B=bar*4,c=CH[bar],halves=c.length>3?[[c[1],c[2],0,2],[c[3],c[4],2,2]]:[[c[1],c[2],0,4]];
+    // ドラム
+    ev.push({i:"kick",t:B,v:.42},{i:"kick",t:B+2,v:.36});if(bar%2===1)ev.push({i:"kick",t:B+2.5+.06,v:.3});
+    ev.push({i:"rim",t:B+1,v:.22},{i:"rim",t:B+3,v:.22});
+    for(let k=0;k<8;k++)ev.push({i:"shaker",t:B+sw(k/2),v:k%2?.1:.055});
+    if(bar%4===3)ev.push({i:"snare",t:B+3.5+.06,v:.18},{i:"snare",t:B+3.75,v:.12});
+    halves.forEach(([vo,root,st,len])=>{
+      // ベース
+      if(len===4)ev.push({i:"bass",t:B+st,d:1.4,m:root,v:.3},{i:"bass",t:B+st+1.5+.06,d:.4,m:root+7,v:.22},{i:"bass",t:B+st+2,d:1.3,m:root,v:.27},{i:"bass",t:B+st+3.5+.06,d:.4,m:root+12,v:.21});
+      else ev.push({i:"bass",t:B+st,d:1.3,m:root,v:.3},{i:"bass",t:B+st+1.5+.06,d:.4,m:root+7,v:.21});
+      // エレピ
+      vo.forEach(m=>{ev.push({i:"ep",t:B+st,d:len===4?1.6:1.4,m,v:.095});if(len===4)ev.push({i:"ep",t:B+st+2.5+.06,d:1.2,m,v:.075});});
+      // パッド
+      vo.forEach(m=>ev.push({i:"pad",t:B+st,d:len,m:m+12,v:.018}));
+      // 後半は木琴のアルペジオ
+      {const ar=[vo[0]+12,vo[1]+12,vo[2]+12,vo[3]+12,vo[2]+12,vo[1]+12],mv=bar>=8?.055:.03;for(let k=0;k<len*2;k++)ev.push({i:"mallet",t:B+st+sw(k/2),m:ar[k%ar.length]+12,v:mv});}
+    });
+    MEL[bar].forEach(([s,l,m])=>ev.push({i:"whistle",t:B+sw(s/2),d:l/2-.04,m:m+12,v:.16}));
+  }
+  return {name:"town",bpm,beats:bars*4,ev:ev.sort((a,b)=>a.t-b.t)};}
+function battleSong(){const bpm=148,ev=[],bars=16;
+  const CH=[["Am",[57,60,64],45],["F",[57,60,65],41],["G",[55,59,62],43],["Em",[55,59,64],40],["Am",[57,60,64],45],["F",[57,60,65],41],["G",[55,59,62],43],["E",[56,59,64],40],
+            ["Dm",[57,62,65],38],["Am",[57,60,64],45],["F",[57,60,65],41],["G",[55,59,62],43],["Dm",[57,62,65],38],["Am",[57,60,64],45],["E",[56,59,64],40],["E",[56,59,64],40]];
+  const MEL=[[[0,2,76],[2,1,74],[3,1,76],[4,2,72],[6,2,69]],[[0,2,72],[2,1,74],[3,1,72],[4,3,77],[7,1,76]],[[0,2,74],[2,1,71],[3,1,74],[4,2,79],[6,2,74]],[[0,4,76],[4,2,71],[6,2,67]],
+    [[0,2,81],[2,1,79],[3,1,76],[4,2,72],[6,2,76]],[[0,2,77],[2,1,76],[3,1,74],[4,2,72],[6,2,69]],[[0,2,71],[2,2,74],[4,2,79],[6,2,77]],[[0,4,76],[4,2,80],[6,2,83]],
+    [[0,1,74],[1,1,74],[2,2,77],[4,1,74],[5,1,74],[6,2,81]],[[0,3,76],[3,1,72],[4,4,69]],[[0,1,72],[1,1,72],[2,2,77],[4,2,81],[6,2,79]],[[0,6,79],[6,2,74]],
+    [[0,1,77],[1,1,77],[2,2,81],[4,1,77],[5,1,77],[6,2,81]],[[0,3,84],[3,1,83],[4,4,81]],[[0,2,80],[2,2,76],[4,2,80],[6,2,83]],[[0,6,76]]];
+  for(let bar=0;bar<bars;bar++){const B=bar*4,[,vo,root]=CH[bar];
+    for(let k=0;k<4;k++)ev.push({i:"kick",t:B+k,v:.52});
+    ev.push({i:"snare",t:B+1,v:.42},{i:"snare",t:B+3,v:.42});
+    for(let k=0;k<16;k++)ev.push({i:"hat",t:B+k/4,v:k%4===2?.11:(k%2?.05:.08),open:k%4===2});
+    if(bar%8===7)for(let k=0;k<4;k++)ev.push({i:"snare",t:B+3+k/4,v:.2+k*.06,rv:.1});
+    for(let k=0;k<8;k++)ev.push({i:"bass",t:B+k/2,d:.42,m:root+(k%2?12:0),v:.25,saw:1});
+    const ap=[vo[0]+12,vo[1]+12,vo[2]+12,vo[1]+12];for(let k=0;k<16;k++)ev.push({i:"arp",t:B+k/4,m:ap[k%4],v:.045});
+    vo.forEach(m=>ev.push({i:"pad",t:B,d:4,m,v:.016}));
+    MEL[bar].forEach(([s,l,m])=>{ev.push({i:"lead",t:B+s/2,d:l/2-.05,m,v:.11});ev.push({i:"lead",t:B+s/2,d:l/2-.05,m:m-12,v:.04});});
+  }
+  return {name:"battle",bpm,beats:bars*4,ev:ev.sort((a,b)=>a.t-b.t)};}
+const SONGS={town:townSong(),battle:battleSong()};
+function play(E,d,e,t,spb){switch(e.i){case"kick":E.kick(d,t,e.v);break;case"snare":E.snare(d,t,e.v,e.rv);break;case"rim":E.rim(d,t,e.v);break;case"hat":E.hat(d,t,e.v,e.open);break;case"shaker":E.shaker(d,t,e.v);break;
+  case"bass":E.bass(d,t,e.d*spb,e.m,e.v,e.saw);break;case"ep":E.ep(d,t,e.d*spb,e.m,e.v);break;case"pad":E.pad(d,t,e.d*spb,e.m,e.v);break;case"whistle":E.whistle(d,t,e.d*spb,e.m,e.v);break;
+  case"mallet":E.mallet(d,t,e.m,e.v);break;case"lead":E.lead(d,t,e.d*spb,e.m,e.v);break;case"arp":E.arp(d,t,e.m,e.v);break;}}
+// 曲の一部を、決まった時刻に並べる（ゲームでも動画でも同じ）
+function sched(E,d,song,t0,from,to){const spb=60/song.bpm,L=song.beats*spb;let k=Math.floor(Math.max(0,from)/L);
+  for(;k*L<to;k++){for(const e of song.ev){const s=k*L+e.t*spb;if(s<from||s>=to)continue;play(E,d,e,t0+s,spb);}}}
+
+// ---------- ゲームで鳴らす ----------
+const A={on:true,ctx:null,E:null,bgm:null,se:null,want:null,cur:null,old:[],ready:false,SONGS,bv:.54,sv:.7};
+A.unlock=()=>{if(!A.on)return;try{if(!A.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A.ctx=new C();A.E=mkEngine(A.ctx,A.ctx.destination);A.bgm=A.E.bus(A.bv);A.se=A.E.bus(A.sv);A.ready=true;setInterval(A.tick,60);}
+  if(A.ctx.state!=="running")A.ctx.resume().catch(()=>{});}catch(e){A.ready=false;}};
+A.setOn=v=>{A.on=v;if(v)A.unlock();else if(A.ctx)A.ctx.suspend().catch(()=>{});};
+// 音量：BGM・効果音それぞれ 0〜1（どちらも0なら止める）
+A.vol=(b,s)=>{A.bv=b*.9;A.sv=s*.875;if(A.ready){A.bgm.gain.setTargetAtTime(A.bv,A.ctx.currentTime,.05);A.se.gain.setTargetAtTime(A.sv,A.ctx.currentTime,.05);}const on=b>0||s>0;if(on!==A.on)A.setOn(on);};
+A.music=name=>{A.want=name;};
+A.tick=()=>{if(!A.ready||!A.on||A.ctx.state!=="running")return;const now=A.ctx.currentTime;
+  if(A.want&&(!A.cur||A.cur.name!==A.want)){if(A.cur){const c=A.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(c.g.gain.value,now);c.g.gain.linearRampToValueAtTime(0,now+1.2);c.end=now+1.3;A.old.push(c);}
+    const g=A.ctx.createGain();g.connect(A.bgm);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+.7);A.cur={name:A.want,song:SONGS[A.want],g,t0:now+.15,done:0};}
+  const ahead=now+.3;
+  [A.cur,...A.old].forEach(c=>{if(!c)return;const lim=c.end?Math.min(ahead,c.end):ahead;if(lim-c.t0>c.done){sched(A.E,c.g,c.song,c.t0,c.done,lim-c.t0);c.done=lim-c.t0;}});
+  A.old=A.old.filter(c=>{if(now>c.end+.5){c.g.disconnect();return false;}return true;});};
+A.bell=()=>{if(!A.ready||!A.on||A.ctx.state!=="running")return;A.E.bell(A.se,A.ctx.currentTime+.02,1);};
+document.addEventListener("visibilitychange",()=>{if(!A.ctx)return;if(document.hidden)A.ctx.suspend().catch(()=>{});else if(A.on)A.ctx.resume().catch(()=>{});});
+["pointerdown","keydown","touchend"].forEach(ev=>addEventListener(ev,()=>A.unlock(),{capture:true,passive:true}));
+
+// ---------- 動画用：決まった時刻表で音を書き出す ----------
+A.renderMix=async spec=>{const sr=spec.sr||48000,ctx=new OfflineAudioContext(2,Math.ceil(spec.dur*sr),sr),E=mkEngine(ctx,ctx.destination),bgm=E.bus(spec.bgm??.55),se=E.bus(spec.se??.7);
+  for(const p of spec.parts){const g=ctx.createGain();g.connect(bgm);g.gain.setValueAtTime(0,0);g.gain.setValueAtTime(0,p.at);g.gain.linearRampToValueAtTime(1,p.at+(p.fadeIn||.02));
+    if(p.fadeOut){g.gain.setValueAtTime(1,p.at+p.len-p.fadeOut);g.gain.linearRampToValueAtTime(0,p.at+p.len);}else g.gain.setValueAtTime(0,p.at+p.len+.6);
+    sched(E,g,SONGS[p.song],p.at-(p.from||0),p.from||0,(p.from||0)+p.len);}
+  for(const t of spec.bells||[])E.bell(se,t,1);
+  return ctx.startRendering();};
+A.toWav=buf=>{const n=buf.length,ch=buf.numberOfChannels,dv=new DataView(new ArrayBuffer(44+n*ch*2));const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+  w(0,"RIFF");dv.setUint32(4,36+n*ch*2,true);w(8,"WAVE");w(12,"fmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,buf.sampleRate,true);dv.setUint32(28,buf.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,n*ch*2,true);
+  const cs=[...Array(ch)].map((_,c)=>buf.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,cs[c][i]));dv.setInt16(o,x*32767,true);o+=2;}return dv.buffer;};
+window.AUD=A;})();
+</script>
+<script>
+"use strict";
+const U=15; // 1メートル = 15
+const WD=window.WORLD;
+const T=U, COLS=WD.w, ROWS=WD.h, W=COLS*T, H=ROWS*T; // 1マス = 1m
+const $=id=>document.getElementById(id), rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- 町（浅草。PLATEAU 3D都市モデルを加工） ---------- */
+// 1m のマス目。0:建物 1:車道 2:路地 3:砂利・駐車場 4:歩道（バイクは押して歩く） 5:公園 6:川 7:町の外 8:空き地・境内 9:中央分離帯
+const GRID=new Uint8Array(COLS*ROWS);
+{const r=atob(WD.grid);let q=0;for(let k=0;k<r.length;k+=2){const v=r.charCodeAt(k),n=r.charCodeAt(k+1)+1;GRID.fill(v,q,q+n);q+=n;}if(typeof sensoOpen==="function")sensoOpen(GRID,COLS);}
+const map=Array.from({length:ROWS},(_,j)=>GRID.subarray(j*COLS,(j+1)*COLS));
+const tile=(x,y)=>{const i=Math.floor(x/T),j=Math.floor(y/T);return (i<0||j<0||i>=COLS||j>=ROWS)?7:GRID[j*COLS+i];};
+const SOLID=t=>t===0||t===6||t===7||t===9, WALK=t=>t===1||t===2||t===3||t===4||t===5||t===8;
+const b64=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+// 高さ（国土地理院の標高、4mごと）。ゲームの単位で返す。浅草はほぼ平らで、川べりが少し高い
+const HGT=b64(WD.height,Int16Array);
+const height=(x,y)=>{const w=WD.hw,fx=clamp(x/U/4,0,w-1.001),fy=clamp(y/U/4,0,WD.hh-1.001),i=Math.floor(fx),j=Math.floor(fy),a=fx-i,b=fy-j;
+  return (HGT[j*w+i]*(1-a)*(1-b)+HGT[j*w+i+1]*a*(1-b)+HGT[(j+1)*w+i]*(1-a)*b+HGT[(j+1)*w+i+1]*a*b)*.01*U;};
+const grad=(x,y)=>({x:(height(x+8,y)-height(x-8,y))/16,y:(height(x,y+8)-height(x,y-8))/16});
+
+// 施設。(x,y)は入口の前（道か歩道）、(lx,ly)は建物の真ん中
+const P=o=>({name:o.name,kind:o.kind,cat:o.cat,x:o.x*U,y:o.z*U,lx:o.lx*U,ly:o.lz*U,top:o.top*U,col:o.col});
+const shops=WD.shops.map(P), homes=WD.homes.map(P), spots=WD.spots.map(P), BASE=spots.find(p=>p.kind==="base")||spots[0];
+// 常連さんの家（名前を常連さんの名前に）
+GDATA.REGULARS.forEach(r=>{const h=homes[r.home];if(h)h.name=h.name.replace(/[^の]*さん$/,r.n+"さん");});
+
+/* ---------- 乗り物 ---------- */
+const BODIES={
+ mama:{name:"ママチャリ",moto:false,price:0,kg:20,kmh:22.5,skmh:37.5,acc:45,turn:3.4,slots:["front","rear","rearbag"],note:"かごを全部つけられる"},
+ tri:{name:"三輪車",moto:false,price:900,kg:26,kmh:19.5,skmh:34.5,acc:39,turn:3.0,slots:["front","rear","rearbag"],extra:2,pr:.5,note:"荷台+2、パンクしにくい"},
+ cross:{name:"クロスバイク",moto:false,price:3000,kg:13,kmh:42,skmh:54,acc:75,turn:3.7,slots:["front","rear","rearbag"],note:"軽くて速い"},
+ road:{name:"ロードバイク",moto:false,price:6000,kg:9,kmh:52.5,skmh:63,acc:93,turn:3.5,slots:["rearbag"],gravel:.6,note:"最速。かご不可、砂利が苦手"},
+ mtb:{name:"マウンテンバイク",moto:false,price:4500,kg:14,kmh:37.5,skmh:49.5,acc:72,turn:3.8,slots:["rear","rearbag"],gravel:1.25,pr:.6,note:"砂利と坂に強い"},
+ gentsuki:{name:"原付",moto:true,price:9000,kg:80,kmh:75,acc:165,turn:3.4,slots:["front","rear","rearbag"],fuel:1,note:"疲れない。燃費がいい"},
+ nirin:{name:"普通二輪",moto:true,price:18000,kg:150,kmh:105,acc:255,turn:3.0,slots:["rear","rearbag"],extra:1,fuel:1.7,note:"とても速いが燃料を食う"}
+};
+for(const k in BODIES){const B=BODIES[k];B.top=B.kmh/3.6*U;B.stand=B.skmh?B.skmh/B.kmh:1;}
+const TIRES={thin:{name:"細いタイヤ",price:600,speed:1.12,risk:1.7,turn:.97},normal:{name:"普通タイヤ",price:400,speed:1,risk:1,turn:1},thick:{name:"太いタイヤ",price:600,speed:.9,risk:.5,turn:1.03}};
+const RACKS={front:{name:"前かご",price:500,cap:1,kg:1.5},rear:{name:"後ろかご",price:800,cap:2,kg:2.5},rearbag:{name:"リアバッグ",price:700,cap:1,kg:.8}};
+const PARTS={handle:{name:"高性能ハンドル",desc:"曲がりやすさ+18%",price:1200},light:{name:"軽量パーツ",desc:"車体の重さ-20%",price:1800},drive:{name:"駆動系・エンジン強化",desc:"最高速+8%",price:2400},tank:{name:"大きな燃料タンク",desc:"燃料の減り-35%（バイク）",price:1500,motoOnly:true}};
+
+/* ---------- 状態 ---------- */
+// バイク（原付・普通二輪）は準備ができるまでお休み。true にすると、自転車屋に並び、乗れるようになる
+const MOTO_ON=false;
+const avail=k=>MOTO_ON||!BODIES[k].moto;
+const KEY="machikado-takuhai-v1";
+const fresh=()=>({money:500,score:0,done:0,body:"mama",owned:["mama"],bikes:{},kits:1,gym:{stamina:0,burst:0,power:0},gymCount:0,bags:0,combo:0,st:{}});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&BODIES[d.body])S=Object.assign(S,d);}catch(e){}
+S.st??={};
+const save=()=>{if(BT)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const bike=(id=S.body)=>S.bikes[id]||(S.bikes[id]={tire:"normal",dur:100,flat:false,fuel:100,racks:{},parts:{}});
+const capacity=()=>1+(S.bags||0)+(BODIES[S.body].extra||0)+Object.keys(bike().racks).reduce((a,k)=>a+RACKS[k].cap,0);
+const rackKg=()=>Object.keys(bike().racks).reduce((a,k)=>a+RACKS[k].kg,0)+.6*(S.bags||0);
+const maxSta=()=>100+7*S.gym.stamina;
+const GYM={stamina:{n:"体力",d:"ダンシングを長く続けられる",max:20},burst:{n:"瞬発力",d:"加速しやすい",max:20},power:{n:"筋力",d:"最高速が上がる",max:20}};
+const gymCost=k=>k==="power"?300+40*S.gym.power:400+60*S.gym[k];
+// 前のセーブのレベルを20までにそろえる。お休み中の乗り物に乗っていたらママチャリへ
+for(const k in GYM)S.gym[k]=Math.min(GYM[k].max,S.gym[k]||0);
+if(!avail(S.body))S.body="mama";
+
+const pl={turned:0,drifting:false,stand:false,exh:false,x:BASE.x,y:BASE.y,a:0,v:0,sta:100+7*S.gym.stamina,boost:0,drift:0,hit:0};
+let jobs=[], offers=null, BT=null, LOBBY=null;
+const used=()=>jobs.reduce((a,j)=>a+j.size,0);
+const carried=()=>jobs.filter(j=>j.picked);
+
+/* ---------- 通行人・車 ---------- */
+// 通行人：自分のまわり（40〜200m）に出てきて、離れすぎたら近くに出直す
+const PDIR=[[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[.71,-.71],[-.71,.71],[-.71,-.71]];
+function walker(i,p){p=p||{col:pick(["#e45d5d","#4a7fd6","#8e5bb5","#e6933a","#3b9b78"])};let x=pl.x,y=pl.y;
+  const ev=typeof P4!=="undefined"?P4.spawnPos():null;if(ev){x=ev[0];y=ev[1];}
+  else for(let k=0;k<60;k++){const a=Math.random()*7,r=(40+Math.random()*160)*U;x=pl.x+Math.cos(a)*r;y=pl.y+Math.sin(a)*r;const t=tile(x,y);if(t===4||t===8||t===2)break;}
+  const d=pick(PDIR);Object.assign(p,{x,y,dx:d[0],dy:d[1],sp:i%5===0?0:17+rnd(14),fa:undefined,mv:0,odo:0,rest:0});if(p.sp)chooseDir(p,false);p.fa=Math.atan2(p.dy,p.dx);return p;}
+// 横断歩道のマス（番号+1）と、横断歩道ごとの歩行者用信号
+const XWG=new Uint16Array(COLS*ROWS);
+(window.TRAFFIC?TRAFFIC.xw:[]).forEach(([x1,z1,x2,z2],i)=>{const l=Math.hypot(x2-x1,z2-z1)||1,ux=(x2-x1)/l,uz=(z2-z1)/l;for(let t=-.6;t<=l+.6;t+=.4)for(let q=-1.9;q<=1.9;q+=.4){const x=Math.floor(x1+ux*t-uz*q),z=Math.floor(z1+uz*t+ux*q);if(x>=0&&z>=0&&x<COLS&&z<ROWS)XWG[z*COLS+x]=i+1;}});
+const xwAt=(x,y)=>{const i=Math.floor(x/U),j=Math.floor(y/U);return i>=0&&j>=0&&i<COLS&&j<ROWS?XWG[j*COLS+i]:0;};
+const canWalk=(x,y)=>{const t=tile(x,y);return t===2||t===3||t===4||t===5||t===8||(t===1&&xwAt(x,y)>0);};
+function runLen(x,y,dx,dy,max){let n=0;for(;n<max;n++)if(!canWalk(x+dx*(n+1)*U,y+dy*(n+1)*U))break;return n;}
+// 進む向きを選ぶ：まっすぐ長く歩ける向き（＝歩道にそった向き）を好み、Uターンはなるべくしない
+function chooseDir(p,blocked){const cur=Math.atan2(p.dy,p.dx);let best=null,bs=-1e9;
+  for(let k=0;k<16;k++){const a=k*Math.PI/8,dx=Math.cos(a),dy=Math.sin(a),turn=Math.abs(Math.atan2(Math.sin(a-cur),Math.cos(a-cur))),r=runLen(p.x,p.y,dx,dy,24);if(r<3)continue;
+    const sc=r+Math.random()*7-(turn>2.7?26:turn*2.5)+(!blocked&&turn<.3?10:0);if(sc>bs){bs=sc;best=[dx,dy];}}
+  if(best){p.dx=best[0];p.dy=best[1];}else{p.dx=-p.dx;p.dy=-p.dy;}}
+const people=Array.from({length:90},(_,i)=>walker(i));
+// 車：なめらかにした道の中心線の網を、左側通行で自由に巡回する（交差点ごとに行き先を選ぶ）
+const NODE=WD.net.n.map(([x,z])=>[x*U,z*U]);
+const EDGE=WD.net.e.map(e=>{const p=e.p.map(([x,z])=>[x*U,z*U]),L=[0];for(let k=1;k<p.length;k++)L.push(L[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));return {a:e.a,b:e.b,p,L,len:L[L.length-1],w:e.w*U};});
+const ADJ=NODE.map(()=>[]);EDGE.forEach((e,i)=>{if(e.w<5.5*U)return;ADJ[e.a].push(i);ADJ[e.b].push(i);});
+const CAREDGE=EDGE.map((e,i)=>i).filter(i=>EDGE[i].w>=5.5*U&&EDGE[i].len>6*U),CARLEN=CAREDGE.reduce((a,i)=>a+EDGE[i].len,0);
+const DEAD=EDGE.map(e=>ADJ[e.a].length<=1||ADJ[e.b].length<=1); // 行き止まりにつながる道
+// ---------- 信号（位置は OpenStreetMap の実データ：© OpenStreetMap contributors） ----------
+// ふつうの交差点：A方向 青18秒→黄3秒→全赤2秒→B方向 青18秒→黄3秒→全赤2秒（46秒）
+// 押しボタン式など（ped）：車 青30秒→黄3→全赤2→歩行者 青12秒（最後の4秒は点滅）→全赤2（49秒）
+const TF=window.TRAFFIC||{ctrl:[],app:[],heads:[],peds:[],stop:[],xw:[]};
+const SIGS=TF.ctrl.map(()=>({c:[2,2],p:[2,2]}));
+function sigTick(){TF.ctrl.forEach(([off,ped],i)=>{const o=SIGS[i];
+  if(ped){const t=(GT+off)%49;o.c[0]=t<30?0:t<33?1:2;o.c[1]=2;o.p[0]=2;o.p[1]=t>=35&&t<43?0:t>=43&&t<47?1:2;}
+  else{const t=(GT+off)%46,h=t%23,g=t<23?0:1;o.c[g]=h<18?0:h<21?1:2;o.c[1-g]=2;o.p[g]=h<14?0:h<18?1:2;o.p[1-g]=2;}});}
+// 停止線の手前で止まる場所：道ごと・向きごと（辺の番号*2＋向き）
+const APPS=new Map();
+function edgeAt(ei,d){const E_=EDGE[ei];d=clamp(d,0,E_.len);let k=1;while(k<E_.L.length-1&&E_.L[k]<d)k++;const a=E_.p[k-1],b=E_.p[k],t=clamp((d-E_.L[k-1])/Math.max(1e-6,E_.L[k]-E_.L[k-1]),0,1);return {x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,tx:b[0]-a[0],ty:b[1]-a[1]};}
+// 中央分離帯をよける：道ごとに4mおきに、向きごとの車線の横ずれを調べておく。
+// 分離帯（まわり1mもふくめる）をまたがず、同じ道のあいだは同じ側を走る。道の線が分離帯の上にあれば、進む向きの左側の車道へ
+const LANEOFF=[];let MEDM=null;
+function medMask(){if(MEDM)return MEDM;MEDM=new Uint8Array(COLS*ROWS);for(let j=1;j<ROWS-1;j++)for(let i=1;i<COLS-1;i++)if(GRID[j*COLS+i]===9)for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)MEDM[(j+b)*COLS+i+a]=1;return MEDM;}
+function laneOff(ei,d,dir){let L=LANEOFF[ei];const E_=EDGE[ei],base=Math.min(E_.w/4,1.7*U);
+  if(L===undefined){L=null;const MM=medMask(),n=Math.max(2,Math.ceil(E_.len/(4*U))+1),Q=[],opt=[];let any=false;const D=base/U;
+    for(let k=0;k<n;k++){const q=edgeAt(ei,E_.len*k/(n-1)),l=Math.hypot(q.tx,q.ty)||1,nx=q.ty/l,ny=-q.tx/l;Q.push([q.x,q.y,nx,ny]);
+      const px=s_=>[Math.floor((q.x+nx*s_*U)/U),Math.floor((q.y+ny*s_*U)/U)],T_=s_=>{const [a,b]=px(s_);return a>=0&&b>=0&&a<COLS&&b<ROWS?GRID[b*COLS+a]:7;},
+        M_=s_=>{const [a,b]=px(s_);return a>=0&&b>=0&&a<COLS&&b<ROWS&&MM[b*COLS+a]===1;},R_=s_=>(T_(s_)===1||T_(s_)===9)&&!M_(s_);
+      // 分離帯の向こうの車道：s_から外へ（sg）
+      const beyond=(s0,sg)=>{let m=s0;while(Math.abs(m)<14&&M_(m+sg*.25))m+=sg*.25;let r=m;while(Math.abs(r)<18&&R_(r+sg*.25))r+=sg*.25;const w=Math.abs(r-m);if(w<2)return null;
+        return sg>0?clamp(m+1.7,m+1.2,r-1.2):clamp(m-1.7,r+1.2,m-1.2);};
+      const o={near:[D,-D],far:[null,null],conf:[false,false]};
+      if(M_(0)){o.near=[null,null];o.far=[beyond(0,1),beyond(0,-1)];any=true;}
+      else if(T_(0)===1){let hi=0,lo=0;while(hi<12&&R_(hi+.25))hi+=.25;while(lo>-12&&R_(lo-.25))lo-=.25;
+        const A=lo+1.25,B=hi-1.25,nr=v=>A<=B?clamp(v,A,B):(lo+hi)/2;o.near=[nr(D),nr(-D)];
+        const mp=hi<7&&M_(hi+.25),mm=lo>-7&&M_(lo-.25);
+        if(mp){o.far[0]=beyond(hi,1);o.conf[0]=Math.abs(o.near[0]-D)>.3;any=true;}
+        if(mm){o.far[1]=beyond(lo,-1);o.conf[1]=Math.abs(o.near[1]+D)>.3;any=true;}}
+      opt.push(o);}
+    if(any){const P=new Float32Array(n),M=new Float32Array(n);
+      for(const di of [0,1]){const want=di?-D:D;let cn=0,cf=0;opt.forEach(o=>{if(o.conf[di]&&o.far[di]!==null){cn+=Math.abs(o.near[di]-want);cf+=Math.abs(o.far[di]-want);}});
+        const useFar=cf<cn;
+        opt.forEach((o,k)=>{let v=o.near[di];if(v===null||(useFar&&o.far[di]!==null))v=o.far[di]!==null?o.far[di]:(v!==null?v:want);(di?M:P)[k]=(di?-v:v)*U;});}
+      // 前後をならす（ならした所が分離帯に乗るなら、ならさない）
+      for(const [A,sg] of [[P,1],[M,-1]]){const B=A.slice();for(let k=0;k<n;k++){const v=(B[Math.max(0,k-1)]+B[k]*2+B[Math.min(n-1,k+1)])/4,[x,y,nx,ny]=Q[k],o=v*sg;if(tile(x+nx*o,y+ny*o)!==9)A[k]=v;}}
+      L={P,M,n};}
+    LANEOFF[ei]=L;}
+  if(!L)return base;const f=clamp(d/E_.len,0,1)*(L.n-1),k=Math.min(L.n-2,Math.floor(f)),t=f-k,A=dir>0?L.P:L.M;return A[k]+(A[k+1]-A[k])*t;}
+function lanePos(ei,d,dir){const q=edgeAt(ei,d),l=Math.hypot(q.tx,q.ty)||1,tx=q.tx/l*dir,ty=q.ty/l*dir;let lane=laneOff(ei,d,dir);
+  // それでも分離帯（の端）に乗るときは、外側へずらす（車の幅の半分＋すき間まで）
+  const on=o=>tile(q.x+ty*o,q.y-tx*o)===9;
+  if(LANEOFF[ei]&&(on(lane)||on(lane+1.1*U)||on(lane-1.1*U))){const sg=lane>=0?1:-1;let o=lane;
+    for(let k=0;k<28&&(on(o)||on(o-sg*1.1*U));k++)o+=sg*.25*U;if(!on(o)&&!on(o-sg*1.1*U)&&!on(o+sg*1.1*U))lane=o;else if(!on(o))lane=o+sg*.3*U;}
+  return {x:q.x+ty*lane,y:q.y-tx*lane,a:Math.atan2(ty,tx)};}
+// 2点のあいだに中央分離帯があるか
+function crossesMedian(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/(.4*U));for(let k=0;k<=n;k++){const t=n?k/n:0;if(tile(x0+(x1-x0)*t,y0+(y1-y0)*t)===9)return true;}return false;}
+// 車線の位置（進む向きの左側）。表示はなめらかに追いかける
+function carPos(c,snap){const r=lanePos(c.e,c.d,c.dir);c.gx=r.x;c.gy=r.y;c.ta=r.a;
+  if(snap){c.x=c.gx;c.y=c.gy;c.ang=c.ta;}}
+TF.app.forEach(([ci,g,e,dir,at])=>{if(!EDGE[e])return;const k=e*2+(dir>0?1:0),q=edgeAt(e,at*U),l=Math.hypot(q.tx,q.ty)||1,tx=q.tx/l*dir,ty=q.ty/l*dir;
+  (APPS.get(k)||APPS.set(k,[]).get(k)).push({ci,g,at:at*U,x:q.x,y:q.y,tx,ty,lx:ty,ly:-tx,w:EDGE[e].w,k:0});});
+const APPL=[...APPS.values()].flat();
+const XWS=TF.xw.map(([x1,z1,x2,z2])=>{let b=null,bd=3;for(const [ci,g,x,z] of TF.peds){const d=Math.min(Math.hypot(x-x1,z-z1),Math.hypot(x-x2,z-z2));if(d<bd){bd=d;b=[ci,g];}}return b;});
+function randEdge(){let r=Math.random()*CARLEN;for(const i of CAREDGE){r-=EDGE[i].len;if(r<=0)return i;}return CAREDGE[0];}
+// near: 最初は自分のまわり60〜420mに。遠ざかった車は、見えない200〜450m先に出直す
+function placeCar(c,near){for(let k=0;k<120;k++){const ei=randEdge(),d=Math.random()*EDGE[ei].len,q=edgeAt(ei,d),r=Math.hypot(q.x-pl.x,q.y-pl.y)/U;
+  if((near?(r>60&&r<420):(r>200&&r<450))||k===119){c.e=ei;c.d=d;c.dir=Math.random()<.5?1:-1;c.v=c.sp;carPos(c,true);break;}}return c;}
+function nextEdge(c,over){const E_=EDGE[c.e],node=c.dir>0?E_.b:E_.a,q=edgeAt(c.e,c.dir>0?E_.len:0),l=Math.hypot(q.tx,q.ty)||1,ex=q.tx/l*c.dir,ey=q.ty/l*c.dir;
+  const opts=ADJ[node].filter(i=>i!==c.e);
+  // 行き止まりはUターン。ただし中央分離帯をまたぐなら、見えない所に出直す
+  if(!opts.length){const r=lanePos(c.e,clamp(c.d,0,E_.len),-c.dir);if(crossesMedian(c.gx,c.gy,r.x,r.y)){placeCar(c,false);return;}c.dir*=-1;c.d=clamp(c.d,0,E_.len);return;}
+  // 曲がった先の車線へ、分離帯をまたがずに行けない道は選ばない
+  let tot=0;const wt=opts.map(i=>{const N=EDGE[i],st=N.a===node,r=edgeAt(i,st?0:N.len),m=Math.hypot(r.tx,r.ty)||1,dot=(r.tx/m*(st?1:-1))*ex+(r.ty/m*(st?1:-1))*ey;
+    const np=lanePos(i,st?Math.min(over+2*U,N.len):Math.max(0,N.len-over-2*U),st?1:-1),dl=Math.hypot(np.x-c.gx,np.y-c.gy)||1,ox=-(np.y-c.gy)/dl*U,oy=(np.x-c.gx)/dl*U,
+      bad=crossesMedian(c.gx,c.gy,np.x,np.y)||crossesMedian(c.gx+ox,c.gy+oy,np.x+ox,np.y+oy)||crossesMedian(c.gx-ox,c.gy-oy,np.x-ox,np.y-oy);
+    const w=(dot>.7?1:dot>-.4?.75:.1)*(DEAD[i]?.05:1)*(bad?0:1);tot+=w;return w;});
+  if(tot<=0){window.__RESP=(window.__RESP||0)+1;placeCar(c,false);return;}
+  let r=Math.random()*tot,k=0;for(;k<opts.length-1;k++){r-=wt[k];if(r<=0)break;}
+  const N=EDGE[opts[k]];c.e=opts[k];if(N.a===node){c.dir=1;c.d=Math.min(over,N.len);}else{c.dir=-1;c.d=Math.max(0,N.len-over);}}
+const cars=Array.from({length:110},()=>placeCar({sp:(57+rnd(6))/3.6*U,v:0,odo:0,col:pick(["#d94a4a","#3f74c9","#f2f2f2","#46a06a","#555b66"]),x:0,y:0},true));
+const CAR_TYPES=CAR_KINDS,CARMS={};
+cars.forEach((c,i)=>c.m=CAR_TYPES[i%CAR_TYPES.length][0]);
+
+/* ---------- 入力 ---------- */
+let bellT=6;
+const SET=(()=>{try{return Object.assign({bgm:.6,se:.8},JSON.parse(localStorage.getItem("machikado-settings")||"{}"));}catch(e){return {bgm:.6,se:.8};}})();
+const saveSet=()=>{try{localStorage.setItem("machikado-settings",JSON.stringify(SET));}catch(e){}};
+AUD.vol(SET.bgm,SET.se);
+const keys={};let joy={x:0,y:0},braking=false,standing=false,paused=false;
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(e.code==="Enter"&&!paused)$("act").click();if(e.code==="Escape"&&paused)close();});
+addEventListener("keyup",e=>keys[e.code]=false);
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;braking=false;standing=false;});
+const J=$("joy"),K=$("knob");let jid=null;
+const jmove=e=>{if(e.pointerId!==jid)return;const r=J.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/45,y=(e.clientY-r.top-r.height/2)/45;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}joy={x,y};K.style.transform=`translate(${x*40}px,${y*40}px)`;};
+J.addEventListener("pointerdown",e=>{jid=e.pointerId;J.setPointerCapture(jid);jmove(e);});
+J.addEventListener("pointermove",jmove);
+["pointerup","pointercancel"].forEach(t=>J.addEventListener(t,e=>{if(e.pointerId===jid){jid=null;joy={x:0,y:0};K.style.transform="";}}));
+$("brake").addEventListener("pointerdown",e=>{e.target.setPointerCapture(e.pointerId);braking=true;});
+["pointerup","pointercancel"].forEach(t=>$("brake").addEventListener(t,()=>braking=false));
+$("stand").addEventListener("pointerdown",e=>{e.target.setPointerCapture(e.pointerId);standing=true;});
+["pointerup","pointercancel"].forEach(t=>$("stand").addEventListener(t,()=>standing=false));
+
+let msgT=null;
+function say(t,sec=2){$("msg").textContent=t;$("msg").style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$("msg").style.opacity=0,sec*1000);}
+
+/* ---------- 物理 ---------- */
+let hitWhat="";
+// 車の長方形（向きつき）に、点(x,y)が半径rで入っているか
+function carHit(x,y,r){for(const c of cars){const M=CARMS[c.m],hl=(M?M.hw:37)+r,hs=(M?M.hh:16)+r,dx=x-c.x,dy=y-c.y;if(dx*dx+dy*dy>(hl+hs)*(hl+hs))continue;
+  const ca=Math.cos(c.ang),sa=Math.sin(c.ang),a=dx*ca+dy*sa,sd=-dx*sa+dy*ca;if(Math.abs(a)<hl&&Math.abs(sd)<hs)return c;}return null;}
+function solid(x,y){for(const [ox,oy] of [[-7,-7],[7,-7],[-7,7],[7,7]]){const t=tile(x+ox,y+oy);if(SOLID(t)){hitWhat=t===6?"river":t===9?"island":"wall";return true;}}
+  const i=Math.floor(x/T),j=Math.floor(y/T);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const p of poleGrid[a+","+b]||[])if(Math.hypot(p.x-x,p.z-y)<(p.rr||11)){hitWhat=p.kind||"pole";return true;}
+  if(carHit(x,y,7)){hitWhat="car";return true;}return false;}
+function damage(amount,text){if(pl.hit>0)return;pl.hit=1.2;pl.v*=.2;pl.boost=0;
+  const cj=carried().filter(j=>j.kind==="deliv"||j.kind==="chain");if(cj.length){cj.forEach(j=>j.q=Math.max(0,j.q-amount*(/l/.test(j.tr||"")?2:/f/.test(j.tr||"")?1.8:1)));say(`${text}　荷物の品質 -${Math.round(amount)}`);}else say(text);}
+function update(dt){
+  if(BT&&BT.count>0){pl.v=0;return;}
+  const B=BODIES[S.body],b=bike(),tire=TIRES[b.tire],moto=B.moto;
+  pl.hit-=dt;pl.boost-=dt;
+  const ix=clamp(joy.x+((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),-1,1);
+  const th=-joy.y+((keys.ArrowUp||keys.KeyW)?1:0);
+  const down=joy.y>.55||keys.ArrowDown||keys.KeyS;
+  const brake=braking||keys.Space||down;
+  const mag=th>.25&&!brake?clamp(th*1.4,0,1):0;
+  const steer=Math.abs(ix)>.15?ix:0;
+  const tt=tile(pl.x,pl.y), gr=grad(pl.x,pl.y), up=gr.x*Math.cos(pl.a)+gr.y*Math.sin(pl.a);
+  const loadKg=carried().reduce((a,j)=>a+j.kg,0), extraKg=loadKg+rackKg();
+  const bodyKg=B.kg*(b.parts.light?.8:1);
+  let top=B.top*tire.speed*(b.parts.drive?1.08:1)*Math.pow((18+B.kg*(moto?.08:1))/(18+bodyKg*(moto?.08:1)),.18)*Math.pow(40/(40+extraKg),.5);
+  let acc=B.acc;
+  if(!moto){top*=1+.02*S.gym.power;acc*=1+.05*S.gym.burst;}
+  top*=clamp(1-up*(moto?.6:1.5)*(S.body==="mtb"?.7:1),.45,1.35);
+  if(tt===3)top*=.72*(B.gravel||1)*(b.tire==="thick"?1.12:1);
+  if(tt===2)top*=.92;
+  if(tt===5)top*=.8;
+  if(b.flat)top*=.45;
+  // ダンシング：速くなる代わりに体力を使う（ふつうにこぐだけなら体力は減らない）
+  if(pl.exh&&pl.sta>=maxSta()*.3)pl.exh=false;
+  const stand=!!(!moto&&(standing||keys.ShiftLeft||keys.ShiftRight)&&!pl.exh&&mag>0&&!b.flat);pl.stand=stand;
+  if(stand){top*=B.stand;acc*=1.6;}
+  const empty=moto&&b.fuel<=0, push=moto&&tt===4;
+  if(empty)top=35; if(push){top=Math.min(top,40);if(pl.warn!==1){say("歩道はバイクを降りて押して歩きます");pl.warn=1;}}else pl.warn=0;
+  if(pl.boost>0){top*=1.18;acc*=1.8;}
+  if(mag>0){if(pl.v<top*mag)pl.v=Math.min(top*mag,Math.max(0,pl.v)+acc*Math.pow(40/(40+extraKg),.5)*dt);}
+  else if(pl.v>0)pl.v=Math.max(0,pl.v-30*dt);
+  if(brake){if(pl.v>0)pl.v=Math.max(0,pl.v-320*dt);else if(down)pl.v=-37;}else if(pl.v<0)pl.v=0;
+  if(!brake&&!mag&&up<-.05)pl.v=Math.min(top*1.2,pl.v-up*220*dt);
+  if(pl.v>top)pl.v=Math.max(top,pl.v-150*dt);
+  // ハンドルとドリフト（速いまま同じ向きに90度以上）
+  let turn=B.turn*.8*tire.turn*(b.parts.handle?1.18:1)*(1-.3*clamp(pl.v/300,0,1));
+  if(b.flat)turn*=.55; if(pl.drifting)turn*=1.45;
+  const dA=steer*turn*dt*(pl.v<0?-1:1);pl.a+=dA;
+  if(steer&&pl.v>top*.6&&!b.flat){
+    if(Math.sign(dA)!==Math.sign(pl.turned))pl.turned=0;
+    pl.turned+=dA;
+    if(!pl.drifting&&Math.abs(pl.turned)>.8){pl.drifting=true;b.dur=Math.max(0,b.dur-3);say("ドリフト！ 曲がりきって戻すと加速",1.2);}
+  }else{if(pl.drifting&&Math.abs(pl.turned)>1.4&&pl.v>40&&!b.flat){pl.boost=1.4;}pl.drifting=false;pl.turned=0;}
+  // 移動と壁
+  const vx=Math.cos(pl.a)*pl.v,vy=Math.sin(pl.a)*pl.v;let impact=0,moved=0;
+  // 角に少し引っかかった程度なら、横にずらして通す
+  const nudge=(x,y,ax)=>{for(let o=2;o<=14;o+=2)for(const s of [o,-o]){const qx=ax?x:x+s,qy=ax?y+s:y;if(!solid(qx,qy)){if(ax){const v=pl.y+Math.sign(s)*Math.min(Math.abs(s),90*dt);if(!solid(pl.x,v))pl.y=v;}else{const v=pl.x+Math.sign(s)*Math.min(Math.abs(s),90*dt);if(!solid(v,pl.y))pl.x=v;}return true;}}return false;};
+  // 速いときは小分けにして動かす（車や壁をすり抜けないように）
+  const nStep=Math.max(1,Math.ceil(Math.hypot(vx,vy)*dt/6)),sdt=dt/nStep;
+  for(let st=0;st<nStep&&!impact;st++){
+  const nx=pl.x+vx*sdt; if(!solid(nx,pl.y)){moved+=Math.abs(nx-pl.x);pl.x=nx;}else if(Math.abs(vx)<30||solid(pl.x,pl.y)||!nudge(nx,pl.y,true))impact=Math.abs(vx);
+  const ny=pl.y+vy*sdt; if(!solid(pl.x,ny)){moved+=Math.abs(ny-pl.y);pl.y=ny;}else if(Math.abs(vy)<30||solid(pl.x,pl.y)||!nudge(pl.x,ny,false))impact=Math.max(impact,Math.abs(vy));}
+  if(impact){
+    if(hitWhat==="car"){if(impact>60)damage(6+impact/12,"車にぶつかった！");else pl.v*=Math.pow(.05,dt);}
+    else if(Math.abs(impact)>82)damage(impact/10,hitWhat==="pole"?"電柱にゴツン！":hitWhat==="prop"?"ベンチや植木鉢にゴツン！":hitWhat==="river"?"川の柵にドン！":hitWhat==="island"?"中央分離帯にドン！":"壁にドン！");
+    else pl.v*=Math.pow(.2,dt);
+  }
+  // 疲労・燃料
+  if(moto){ if(!push&&pl.v>5)b.fuel=Math.max(0,b.fuel-moved*.0035*B.fuel*(1+Math.max(0,up)*3)*(1+extraKg/80)*(.6+pl.v/400)*(b.parts.tank?.65:1)); }
+  else{
+    if(stand&&pl.v>5){const use=(6+pl.v/60)*(1+extraKg/40)*(1+Math.max(0,up)*6)*(B.gravel&&tt===3?1/B.gravel:1);pl.sta=Math.max(0,pl.sta-use*dt);
+      if(pl.sta<=0){pl.exh=true;pl.stand=false;say("息切れ！ ふつうにこいで少し休もう",2);}}
+    else pl.sta=Math.min(maxSta(),pl.sta+(pl.v<5?16:10)*dt);
+    if(mag>0&&pl.v>45&&!b.flat){bellT-=dt;if(bellT<=0){bellT=10+Math.random()*18;AUD.bell();}}
+  }
+  // タイヤの摩耗とパンク
+  if(!b.flat&&moved>0&&!push){
+    const rough=tt===3?(S.body==="mtb"?2:4):1, heavy=1+loadKg/8;
+    b.dur=Math.max(0,b.dur-moved*.0004*rough*heavy*(tire.risk*.5+.5));
+    const chance=moved*.000004*tire.risk*rough*(.4+extraKg/6)*(B.pr||1)*(1+Math.pow((100-b.dur)/45,2));
+    if(b.dur<=0||Math.random()<chance){b.flat=true;pl.boost=0;say("パンク！ 修理キットか自転車屋で直そう",3);save();}
+  }
+  for(const j of carried()){if(!(j.absentUntil>GT))j.time+=dt;if(b.flat&&moved>0&&(j.kind==="deliv"||j.kind==="chain"))j.q=Math.max(0,j.q-moved*.012);}
+  GT+=dt;sigTick();if(typeof P2!=="undefined")P2.tick(dt);if(typeof P3!=="undefined")P3.tick(dt);if(typeof P4!=="undefined")P4.tick(dt);
+  // 自分：赤信号で停止線の手前に止まったら「信号を守った」、赤で停止線を越えたら注意
+  if(!BT&&!moto){pl.sigT=(pl.sigT||0)-dt;const sp=Math.abs(pl.v),hx=Math.cos(pl.a),hy=Math.sin(pl.a);
+    for(const a of APPL){const dx=pl.x-a.x,dy=pl.y-a.y;if(Math.abs(dx)>40*U||Math.abs(dy)>40*U){a.pv=undefined;continue;}
+      const al=dx*a.tx+dy*a.ty,lt=dx*a.lx+dy*a.ly,inL=lt>-.5*U&&lt<a.w/2+.5*U&&hx*a.tx+hy*a.ty>.6,red=SIGS[a.ci].c[a.g]===2;
+      if(inL&&red&&al<0&&al>-12*U&&sp<12){a.k+=dt;if(a.k>2&&!a.ok){a.ok=1;S.st.sigOk=(S.st.sigOk||0)+1;}}else if(!red){a.k=0;a.ok=0;}
+      if(inL&&red&&a.pv!==undefined&&a.pv<0&&al>=0&&sp>60){S.st.sigRun=(S.st.sigRun||0)+1;if(pl.sigT<=0){pl.sigT=15;say("🚦 赤信号です！ 横から車が来ますよ");}}
+      a.pv=inL?al:undefined;}}
+  // 荷物のクセ：汁物・生き物は揺れ、割れ物は急ブレーキ、冷たい物・温かい物は時間
+  {const acc=(pl.v-(pl.pv??pl.v))/Math.max(dt,1e-3),dec=Math.max(0,-acc),lat=Math.abs(pl.v*dA/Math.max(dt,1e-3));pl.pv=pl.v;
+   for(const j of carried()){if(!j.tr||(j.kind!=="deliv"&&j.kind!=="chain"))continue;let loss=0;
+     if(/[sl]/.test(j.tr))loss+=(Math.max(0,lat-150)*.045+Math.max(0,dec-220)*.02)*(j.tr.includes("l")?1.5:1)*dt;
+     if(j.tr.includes("f"))loss+=Math.max(0,dec-280)*.01*dt;
+     if(j.tr.includes("c")&&j.time>j.par*1.25+15)loss+=1.5*dt;
+     if(j.tr.includes("h")&&j.time>j.par*1.6)loss+=.4*dt;
+     if(loss>0){j.q=Math.max(0,j.q-loss);if(loss/dt>1&&GT-(pl.warnT||0)>3){pl.warnT=GT;
+       say(/[sl]/.test(j.tr)&&(lat>150||dec>220)?`${j.item}がこぼれそう！ ゆっくり曲がろう`:j.tr.includes("c")&&j.time>j.par*1.25+15?`${j.item}がとけてきた…急ごう`:j.tr.includes("h")&&j.time>j.par*1.6?`${j.item}が冷めてきた…`:`${j.item}は割れ物。急ブレーキに注意`,1.8);}}}}
+  // 落とし物：ときどき町のどこかに現れる。近くを通ると拾える
+  if(!BT)LOSTT-=dt;if(LOSTT<=0){LOSTT=25+Math.random()*30;if(LOST.length<10)spawnLost();}
+  for(let i=LOST.length-1;i>=0;i--){const o=LOST[i];if(Math.hypot(o.x-pl.x,o.y-pl.y)<30){LOST.splice(i,1);
+    jobs.push({kind:"lost",item:o.item,to:o.owner,reward:o.reward,size:0,kg:.3,picked:true,q:100,time:0});refreshLabels();
+    say(`${o.item}を拾った！ 持ち主の${o.owner.name}に届けよう（地図の緑の印）`,3);}}
+  // 通行人
+  people.forEach((p,pi)=>{
+    if(p.sp){if(p.fa===undefined)p.fa=Math.atan2(p.dy,p.dx);
+      const ta=Math.atan2(p.dy,p.dx),da=Math.atan2(Math.sin(ta-p.fa),Math.cos(ta-p.fa));p.fa+=clamp(da,-3.2*dt,3.2*dt);
+      const cx=Math.cos(p.fa),cy=Math.sin(p.fa),here=xwAt(p.x,p.y);let v=p.sp*(Math.abs(da)>1.3?.1:Math.abs(da)>.5?.55:1);
+      if(p.rest>0){p.rest-=dt;v=0;}
+      // 横断歩道の手前で、歩行者用信号が青でなければ待つ（渡りはじめたら最後まで渡る）
+      const ax=p.x+cx*1.1*U,ay=p.y+cy*1.1*U,xi=xwAt(ax,ay);
+      if(xi&&!here&&tile(ax,ay)===1){const sg=XWS[xi-1];if(sg&&SIGS[sg[0]].p[sg[1]]!==0)v=0;}
+      if(!canWalk(p.x+cx*.9*U,p.y+cy*.9*U)){if(Math.abs(da)<.3)chooseDir(p,true);v=0;}
+      else{p.x+=cx*v*dt;p.y+=cy*v*dt;}
+      p.mv=v;p.odo+=v*dt;
+      if(p.odo>(p.nextC||18*U)&&!here){p.odo=0;p.nextC=(10+Math.random()*26)*U;chooseDir(p,false);if(Math.random()<.18)p.rest=2+Math.random()*5;}
+      p.ph=(p.ph||0)+dt*v/U/1.35*Math.PI*2;}
+    else p.mv=0;
+    {const fa=p.fa??Math.atan2(p.dy,p.dx);p.h=Math.atan2(Math.cos(fa),Math.sin(fa));}
+    const dist=Math.hypot(p.x-pl.x,p.y-pl.y);if(dist>260*U){walker(pi,p);return;}
+    if(dist<13&&pl.v>45){damage(8+pl.v/30,"人にぶつかった！ ごめんなさい");p.x+=Math.cos(pl.a)*16;p.y+=Math.sin(pl.a)*16;if(solid(p.x,p.y)){p.x-=Math.cos(pl.a)*16;p.y-=Math.sin(pl.a)*16;}}
+  });
+  // 車
+  const lane=new Map();for(const c of cars){const k=c.e*2+(c.dir>0?1:0);let l=lane.get(k);if(!l)lane.set(k,l=[]);l.push(c);}
+  for(const c of cars){
+    const ca=Math.cos(c.ang),sa=Math.sin(c.ang),dx=pl.x-c.x,dy=pl.y-c.y,ahead=dx*ca+dy*sa,side=Math.abs(-dx*sa+dy*ca);
+    let gap=1e9;for(const o of lane.get(c.e*2+(c.dir>0?1:0))){if(o===c)continue;const g=(o.d-c.d)*c.dir;if(g>0&&g<gap)gap=g;}
+    const M0=CARMS[c.m],hl0=M0?M0.hw:37,hs0=M0?M0.hh:16,inLane=ahead>0&&side<hs0+14;
+    let tgt=gap<8.5*U?0:gap<20*U?c.sp*.5:c.sp;
+    if(inLane&&ahead<hl0+25+c.v*.5){const pv=pl.v*Math.cos(pl.a-c.ang);tgt=Math.min(tgt,ahead<hl0+22?0:Math.max(0,pv*.9));}
+    {const E0=EDGE[c.e],rem=c.dir>0?E0.len-c.d:c.d,nd=c.dir>0?E0.b:E0.a;if(rem<20*U&&ADJ[nd].length!==2)tgt=Math.min(tgt,c.sp*.45);}
+    {const ap=APPS.get(c.e*2+(c.dir>0?1:0));if(ap)for(const a of ap){const r=(a.at-c.d)*c.dir-hl0-.6*U;if(r<-.5*U||r>50*U)continue;const st=SIGS[a.ci].c[a.g];
+      if(st===2||(st===1&&r>c.v*c.v/(2*75)+U))tgt=Math.min(tgt,r<.3*U?0:Math.sqrt(2*75*r));}}
+    if(typeof P4!=="undefined"&&P4.blockCar(c))tgt=0;c.v+=(tgt-c.v)*Math.min(1,dt*(tgt<c.v?6:1.5));
+    if(c.v>1){const E_=EDGE[c.e],mv=c.v*dt;c.odo+=mv;c.d+=mv*c.dir;
+      if(c.d>E_.len)nextEdge(c,c.d-E_.len);else if(c.d<0)nextEdge(c,-c.d);carPos(c);}
+    // 表示は車線の位置をなめらかに追いかける。曲がり角で分離帯の角をかすめそうなときは、早く追いつく
+    {let k=Math.min(1,dt*7);if(tile(c.x+(c.gx-c.x)*k,c.y+(c.gy-c.y)*k)===9){k=Math.min(1,dt*25);if(tile(c.x+(c.gx-c.x)*k,c.y+(c.gy-c.y)*k)===9)k=1;}
+     c.x+=(c.gx-c.x)*k;c.y+=(c.gy-c.y)*k;c.ang+=Math.atan2(Math.sin(c.ta-c.ang),Math.cos(c.ta-c.ang))*Math.max(k,Math.min(1,dt*7));}
+    if(Math.hypot(c.x-pl.x,c.y-pl.y)>480*U)placeCar(c,false);
+    // 車が自分に重なったら、いちばん近い外側へ押し出す（すり抜け防止）
+    {const M=CARMS[c.m],hl=(M?M.hw:37)+7,hs=(M?M.hh:16)+7,ca=Math.cos(c.ang),sa=Math.sin(c.ang),dx=pl.x-c.x,dy=pl.y-c.y,a=dx*ca+dy*sa,sd=-dx*sa+dy*ca;
+     if(Math.abs(a)<hl&&Math.abs(sd)<hs){const pa=hl-Math.abs(a)+.5,ps=hs-Math.abs(sd)+.5;
+       if(pa<ps){pl.x+=ca*Math.sign(a||1)*pa;pl.y+=sa*Math.sign(a||1)*pa;}else{pl.x+=-sa*Math.sign(sd||1)*ps;pl.y+=ca*Math.sign(sd||1)*ps;}
+       const rel=Math.abs(pl.v*Math.cos(pl.a-c.ang)-c.v);if(c.v>60||rel>90)damage(10+rel/15,"車にぶつかった！");pl.v*=.5;}}
+  }
+}
+
+/* ---------- 仕事 ---------- */
+// お店の業種ごとの荷物 [名前, 大きさ, 重さkg]
+const CATI=GDATA.ITEMS,TR=GDATA.TRAITS;
+// 荷物の難しさ（クセ・重さ・大きさ）→ 賃金に反映
+const diffOf=(kg,size,tr)=>[...(tr||"")].reduce((a,c)=>a+(TR[c]?TR[c].d:0),0)+kg/8+(size-1)*.35;
+const starN=d=>1+Math.min(4,Math.round(d)),stars=d=>"★".repeat(starN(d))+"☆".repeat(5-starN(d));
+const trTags=tr=>[...(tr||"")].map(c=>TR[c]?`<span class="tg">${TR[c].ic}${TR[c].n}</span>`:"").join("");
+const trIc=tr=>[...(tr||"")].map(c=>TR[c]?TR[c].ic:"").join("");
+let GT=0;
+const yen=n=>Math.round(n).toLocaleString()+"円";
+// 依頼はお店60軒・届け先128か所からランダム。報酬は780円＋距離と重さの分
+function makeOffer(force){let from=pick(shops),to=pick(homes);
+  for(let k=0;k<30&&Math.hypot(from.x-to.x,from.y-to.y)<120*U;k++){from=pick(shops);to=pick(homes);}
+  const [item,size,kg,tr="",price=1000]=pick(CATI[from.cat]||CATI.zakka),dm=Math.hypot(from.x-to.x,from.y-to.y)/U,d=diffOf(kg,size,tr),m=1+.16*d;
+  const o={kind:"deliv",from,to,item,size,kg,tr,price,d,dm:Math.round(dm),base:Math.round(780*(1+.08*d)/10)*10,bonus:Math.round((dm*1.17+kg*39+size*65)*m/10)*10,par:Math.round((dm*.244+10)*(tr.includes("u")?.75:1)),q:100,time:0,picked:false};
+  // 依頼のかたち：時間指定・着払い・置き配OK
+  const r=Math.random(),t=force||(r<.16?"win":r<.32?"cod":r<.5?"oki":"");
+  if(t==="win"){o.win=1;o.bonus=Math.round(o.bonus*1.15/10)*10;}
+  if(t==="cod")o.cod=1;
+  if(t==="oki"&&!/[cfhl]/.test(tr))o.oki=1;
+  return o;}
+// 連続のお使い：お店で受け取り → 途中で届けて別の物を預かる → 最後の場所へ
+function makeChain(){const legs=2+(Math.random()<.45?1:0),st=[pick(shops)];
+  for(let k=0;k<legs;k++){let p=null;for(let t=0;t<60;t++){const c=k===legs-1&&Math.random()<.5?pick(shops):pick(homes),d=Math.hypot(c.x-st[st.length-1].x,c.y-st[st.length-1].y)/U;if(d>110&&d<480&&!st.includes(c)){p=c;break;}}if(!p)p=pick(homes);st.push(p);}
+  const [it0,,kg0,tr0=""]=pick((CATI[st[0].cat]||CATI.zakka).filter(i=>i[1]<=1)),items=[it0];
+  for(let k=1;k<legs;k++)items.push(pick(GDATA.SWAPS));
+  let dm=0;for(let k=1;k<st.length;k++)dm+=Math.hypot(st[k].x-st[k-1].x,st[k].y-st[k-1].y)/U;
+  const who=pick(GDATA.CHAINWHO);
+  return {kind:"chain",who,stops:st,items,step:0,item:it0,tr:tr0,size:1,kg:kg0,dm:Math.round(dm),legs,par:Math.round(dm*.244+10*legs),base:600,bonus:Math.round((dm*1.35+legs*160)/10)*10,q:100,time:0,picked:false};}
+// 副業：近所のポストにチラシを入れる
+function makeFlyer(){const pool=homes.filter(h=>Math.hypot(h.x-pl.x,h.y-pl.y)<380*U),src=pool.length>=8?pool:homes,cp=[...src],st=[];
+  while(st.length<8&&cp.length)st.push(cp.splice(Math.floor(Math.random()*cp.length),1)[0]);
+  return {kind:"flyer",item:"チラシの束",size:1,kg:.5,stops:st,n:st.length,per:80,bonus:300,picked:true,q:100,time:0};}
+function makeOffers(){offers=Array.from({length:5},()=>makeOffer());if(Math.random()<.45)offers[Math.floor(Math.random()*5)]=P2.regOffer();if(typeof P4!=="undefined"){const eo=P4.offer();if(eo)offers[4]=eo;}offers.push(Math.random()<.5?makeChain():makeOffer());offers.push(makeFlyer());}
+const stopsOf=j=>j.kind==="flyer"?j.stops:j.kind==="chain"?[j.stops[j.step]]:[j.picked?j.to:j.from];
+const targets=()=>{const t=[];jobs.forEach(j=>stopsOf(j).forEach(p=>t.push({p,j})));return t;};
+const target=()=>{let b=null,bd=1e18;for(const t of targets()){const d=(t.p.x-pl.x)**2+(t.p.y-pl.y)**2;if(d<bd){bd=d;b=t.p;}}return b;};
+function near(){const list=[...targets().map(t=>t.p),...spots];return list.find(p=>Math.hypot(p.x-pl.x,p.y-pl.y)<52);}
+function winInfo(j){if(!j.win||j.wopen==null)return "";const a=j.wopen-GT,b=j.wclose-GT;return a>0?`　⏰指定まであと${Math.ceil(a)}秒`:b>0?`　⏰指定時間内 あと${Math.ceil(b)}秒`:"　⏰指定時間を過ぎた";}
+const jobLine=j=>j.kind==="lost"?`落とし物：${j.item} → ${j.to.name}に返す`:j.kind==="flyer"?`チラシ配り 残り${j.stops.length}軒`:
+  j.kind==="chain"?`${j.who}（${j.step}/${j.stops.length-1}）：${j.step===0?`${j.stops[0].name}で${j.item}を受け取る`:`${trIc(j.step===1?j.tr:"")}${j.item} → ${j.stops[j.step].name}`}`:
+  j.picked?`${trIc(j.tr)}${j.item} → ${j.to.name}　${j.time.toFixed(0)}秒${j.absentUntil>GT?`　🏠留守（あと${Math.ceil(j.absentUntil-GT)}秒）`:""}${winInfo(j)}`:`${j.from.name}で${trIc(j.tr)}${j.item}を受け取る → ${j.to.name}${winInfo(j)}`;
+function deliver(j){return deliver0(j)+P2.afterDeliver(j);}
+function deliver0(j){
+  const tf=clamp(j.par/Math.max(1,j.time),.6,1.5),qf=.3+.7*j.q/100;let pay=(j.base||780)+Math.round(j.bonus*tf*qf/10)*10,notes=[],tipOK=j.q>=90&&j.time<=j.par;
+  if(j.win){if(GT<=j.wclose)notes.push("⏰指定時間どおり（時間指定の上乗せつき）");else{pay=Math.round(pay*.7/10)*10;tipOK=false;notes.push("⏰指定時間に遅れた（-30%）");}}
+  if(j.okihai){pay=Math.round(pay*.95/10)*10;tipOK=false;notes.push("📦留守だったので置き配しました");}
+  if(j.redeliv)notes.push("🏠再配達で受け取ってもらえた");
+  let codTip=0;if(j.cod){if(j.codRes){codTip=200;notes.push("💴お釣りぴったり");}else{pay=Math.round(pay*.85/10)*10;tipOK=false;notes.push("💴お釣りを間違えた（-15%）");}}
+  const tip=(tipOK?100+Math.floor(Math.random()*21)*10:0)+codTip;
+  // 品質100%なら、配達の代金の20〜30%のボーナス
+  const qr=j.q>=99.999?.2+Math.random()*.1:0,qb=Math.round(pay*qr/10)*10;
+  S.combo=j.q>=80?(S.combo||0)+1:0;const cb=Math.min(500,Math.max(0,S.combo-1)*50),total=pay+qb+tip+cb,pts=Math.round(total*tf);
+  S.money+=total;S.score+=pts;S.done++;jobs.splice(jobs.indexOf(j),1);dexNote(j);
+  const voice=j.q>=90?"「早くてきれい！ ありがとう」":j.q>=60?"「ちょっと傷んでるけど、まあいいか」":j.q>=30?"「中身がぐちゃぐちゃじゃないですか…」":"「これは受け取りたくないレベルです！」";
+  return `<p><b>${j.to.name}</b> ${j.okihai?"（置き配）":voice}<br>${trIc(j.tr)}${j.item}／難しさ ${stars(j.d||0)}／時間 ${j.time.toFixed(0)}秒（目安 ${j.par}秒）／品質 ${Math.round(j.q)}%${notes.length?"<br>"+notes.join("　"):""}<br>お給料 ${yen(pay)}${qb?`＋品質100％ボーナス ${yen(qb)}（${Math.round(qr*100)}％）`:""}${tip?`＋チップ ${yen(tip)}`:""}${cb?`＋連続配達ボーナス ${yen(cb)}（${S.combo}件連続）`:""}<br>合計 ${yen(total)}　スコア +${pts}</p>`;
+}
+// 図鑑の記録（届けた荷物・届け先・お店）
+function dexNote(j){S.dex=S.dex||{items:{},homes:{},shops:{}};const D=S.dex;D.items[j.item]=(D.items[j.item]||0)+1;if(j.to)D.homes[j.to.name]=(D.homes[j.to.name]||0)+1;if(j.from)D.shops[j.from.name]=(D.shops[j.from.name]||0)+1;
+  if(j.tr)for(const c of j.tr)(S.trc=S.trc||{})[c]=(S.trc[c]||0)+1;}
+// 届け先に着いたとき：時間指定・留守・着払い
+function arrive(j){
+  if(j.win&&GT<j.wopen){say(`指定の時間まであと${Math.ceil(j.wopen-GT)}秒。少し待とう`,2.5);return "";}
+  if(j.absentUntil){if(GT<j.absentUntil){say(`まだ帰っていないようです（あと${Math.ceil(j.absentUntil-GT)}秒）`,2.5);return "";}j.redeliv=1;j.absentUntil=0;j.time=j.tAbs??j.time;}
+  else if(!j.win&&!j.cod&&!j.triedAbs&&!/[chl]/.test(j.tr||"")){j.triedAbs=1;
+    if(Math.random()<.12){if(j.oki){j.okihai=1;return deliver(j);}
+      j.absentUntil=GT+40+Math.random()*40;j.tAbs=j.time;say(`${j.to.name}は留守のようです。少したってから再配達しよう（約${Math.ceil(j.absentUntil-GT)}秒後）`,3.5);return "";}}
+  if(j.cod&&j.codRes==null)return "cod";
+  return deliver(j);}
+// 着払い：お釣りを選ぶ（8秒）
+let CODQ=null;
+function codAsk(j){const p=j.price||1000,bill=[1000,2000,5000,10000].find(b=>b>p)||Math.ceil((p+1)/10000)*10000,ans=bill-p;
+  const pool=[ans+100,ans-100,ans+1000,ans-1000,ans+500,ans-10,ans+10].filter(v=>v>0&&v!==ans),ch=[ans];while(ch.length<3&&pool.length)ch.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);ch.sort(()=>Math.random()-.5);
+  CODQ={j,ans,t:performance.now()+8000};
+  open(`<h2>着払い</h2><p>${j.to.name}「${j.item}のお代ですね」<br>お代 <b>${yen(p)}</b>／お客さんが <b>${yen(bill)}</b> を出しました。<br>お釣りはいくら？</p>${ch.map(v=>`<div class="row"><span></span><button data-a="cod:${v}">${yen(v)}</button></div>`).join("")}<p id="codt" style="font-size:12px;color:#8a5a00"></p>`);}
+function codPick(v){const q=CODQ;if(!q)return;CODQ=null;const j=q.j;j.codRes=v===q.ans?1:0;close();if(!jobs.includes(j))return;
+  const r=deliver(j);refreshLabels();save();open(`<h2>配達完了！</h2>${r}<button data-a="close">町に戻る</button>`);}
+// 連続のお使い：1か所ずつ進む
+function chainStep(j){const last=j.stops.length-1,p=j.stops[j.step];
+  if(j.step===0){j.picked=true;j.step=1;j.time=0;say(`${j.item}を受け取った。${j.stops[1].name}へ！`,2.5);return "";}
+  if(j.step<last){const prev=j.item;dexNote({item:prev,to:p,tr:j.tr});j.item=j.items[j.step];j.tr="";j.step++;S.money+=100;
+    say(`${p.name}に${prev}を届けて、${j.item}を預かった（手当 100円）。次は${j.stops[j.step].name}へ`,3.5);return "";}
+  const tf=clamp(j.par/Math.max(1,j.time),.6,1.5),qf=.3+.7*j.q/100,pay=j.base+Math.round(j.bonus*tf*qf/10)*10,cb=300;
+  S.money+=pay+cb;S.done++;S.chains=(S.chains||0)+1;jobs.splice(jobs.indexOf(j),1);dexNote({item:j.item,to:p});
+  return `<p><b>${j.who}</b> 完了！「助かったよ、ありがとう」<br>${j.stops.map(s=>s.name).join(" → ")}<br>時間 ${j.time.toFixed(0)}秒（目安 ${j.par}秒）／品質 ${Math.round(j.q)}%<br>お給料 ${yen(pay)}＋お使い完了ボーナス ${yen(cb)}（途中の手当は受け取り済み）<br>合計 ${yen(pay+cb)}</p>`;}
+// 落とし物（町のどこかに現れる。持ち主に届けるとお礼。制限時間・スコアなし。いくつでも持てる）
+const LOST_ITEMS=[["財布",500,900],["スマホ",600,900],["鍵の束",500,700],["傘",500,600],["定期入れ",500,750],["腕時計",600,900],["手袋",500,600],["ぬいぐるみ",500,700],["帽子",500,600],["手帳",500,700],["イヤホン",500,700]];
+const LOST=[];let LOSTT=20;
+function spawnLost(){for(let k=0;k<60;k++){const a=Math.random()*6.283,r=(60+Math.random()*340)*U,x=pl.x+Math.cos(a)*r,y=pl.y+Math.sin(a)*r,t=tile(x,y);
+  if(x<15*U||y<15*U||x>(COLS-15)*U||y>(ROWS-15)*U||!(t===1||t===2||t===3||t===4||t===5||t===8)||solid(x,y))continue;
+  const [item,lo,hi]=pick(LOST_ITEMS);let owner=pick([...homes,...shops]);for(let q=0;q<20&&Math.hypot(owner.x-x,owner.y-y)<100*U;q++)owner=pick([...homes,...shops]);
+  LOST.push({x,y,item,owner,reward:lo+Math.floor(Math.random()*((hi-lo)/10+1))*10});say("どこかに落とし物があるようです（地図の紫の印）",3);return;}}
+
+/* ---------- 対戦 ---------- */
+// つながり：claude.ai の room（同じゲームを開いている人どうし）。presence だけで相手さがし・位置・進み具合を伝える
+let ROOM=null;(async()=>{try{if(window.claude&&window.claude.use)ROOM=await window.claude.use("room");}catch(e){ROOM=null;}})();
+const BT_GOAL=5,BT_LIMIT=15*60*1000,BT_WAIT=10;
+const BT_NAME={A:"いつもの自転車で",B:"4,500円から",R:"ランク戦",D:"今日のチャレンジ",G:"ゴースト対戦"};
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+// 2人に同じ依頼を同じ順番で（お店は前の届け先から300m以内、届け先はお店から150〜420m。荷物は大きさ1）
+function btSeq(seed){const r=rng(seed),pk=a=>a[Math.floor(r()*a.length)],seq=[];let cur=BASE;
+  for(let k=0;k<20;k++){let from=pk(shops),to=pk(homes);
+    for(let t=0;t<300&&Math.hypot(from.x-cur.x,from.y-cur.y)>300*U;t++)from=pk(shops);
+    for(let t=0;t<300;t++){to=pk(homes);const d=Math.hypot(from.x-to.x,from.y-to.y)/U;if(d>150&&d<420)break;}
+    const its=(CATI[from.cat]||CATI.zakka).filter(i=>i[1]<=1),[item,size,kg]=its.length?pk(its):["雑貨の小包",1,2],dm=Math.hypot(from.x-to.x,from.y-to.y)/U;
+    seq.push({kind:"deliv",bt:true,from,to,item,size,kg,dm:Math.round(dm),base:780,bonus:Math.round((dm*1.17+kg*39+size*65)/10)*10,par:Math.round(dm*.244+10),q:100,time:0,picked:false});cur=to;}
+  return seq;}
+const myPeer=()=>{const p=ROOM&&ROOM.peers().find(q=>q.sameTab);return p?p.peer:null;};
+const roomPres=o=>{if(ROOM)ROOM.presence(o).catch(()=>{});};
+function btLobby(mode){LOBBY={mode,t0:performance.now(),state:"wait"};roomPres({bt:{st:"wait",mode}});show("lobby");}
+function lobbyTick(){const L=LOBBY;if(!L||L.state==="go")return;
+  if(document.hidden){L.t0+=performance.now()-(L.lt||performance.now());}L.lt=performance.now();
+  const left=Math.max(0,BT_WAIT-(performance.now()-L.t0)/1000),el=$("lobbyt");
+  if(el)el.textContent=`形式${L.mode}「${BT_NAME[L.mode]}」の相手をさがしています… ${Math.ceil(left)}秒たっても来ないときは、NPCと対戦します。`;
+  const me=myPeer(),pb=p=>p.presence&&p.presence.bt;
+  if(ROOM&&me){const ps=ROOM.peers().filter(p=>!p.sameTab&&p.kind==="viewer"&&pb(p)&&pb(p).mode===L.mode);
+    if(L.state==="wait"){const off=ps.find(p=>pb(p).st==="offer"&&pb(p).to===me&&Date.now()-p.updatedAt<4000);
+      if(off){L.state="go";const seed=pb(off).seed|0;roomPres({bt:{st:"accept",to:off.peer,seed,mode:L.mode}});btStart(L.mode,seed,off.peer);return;}
+      const w=ps.filter(p=>pb(p).st==="wait"&&p.peer>me).sort((a,b)=>a.peer<b.peer?-1:1)[0];
+      if(w){L.state="offer";L.opp=w.peer;L.seed=1+Math.floor(Math.random()*2147483000);L.offerT=performance.now();roomPres({bt:{st:"offer",to:w.peer,seed:L.seed,mode:L.mode}});}}
+    else if(L.state==="offer"){const op=ps.find(p=>p.peer===L.opp),b=op&&pb(op);
+      if(b&&b.st==="accept"&&b.to===me&&b.seed===L.seed){L.state="go";btStart(L.mode,L.seed,L.opp);return;}
+      if(!b||(b.st!=="wait"&&b.st!=="accept")||(b.st==="accept"&&b.to!==me)||performance.now()-L.offerT>4000){L.state="wait";roomPres({bt:{st:"wait",mode:L.mode}});}}}
+  if(L.state==="wait"&&left<=0){L.state="go";roomPres({bt:null});btStart(L.mode,1+Math.floor(Math.random()*2147483000),null);}}
+function btStart(mode,seed,opp){
+  LOBBY=null;close();
+  BT={mode,seed,opp,rival:mode==="R"?P2.pendingRival:null,done:0,oppDone:0,idx:0,seq:btSeq(seed),saved:JSON.stringify(S),savedJobs:jobs,t0:0,count:3.5,goAt:Date.now()+3500,fin:0,oppFin:0,res:null,oppSeen:performance.now(),earn:0,op:null};
+  if(mode==="B"){S=fresh();S.money=4500;S.kits=1;}else S=JSON.parse(BT.saved);
+  for(const k in GYM)S.gym[k]=Math.min(GYM[k].max,S.gym[k]||0);
+  jobs=[];offers=null;LOST.length=0;sig="";refreshLabels();
+  Object.assign(pl,{x:BASE.x,y:BASE.y,v:0,a:Math.atan2(BT.seq[0].from.y-BASE.y,BT.seq[0].from.x-BASE.x),sta:maxSta(),exh:false,hit:0,boost:0,drifting:false});
+  if(!opp)BT.npc=npcInit();
+  if(typeof P3!=="undefined")P3.onStart();
+  else{setTimeout(()=>{if(BT&&BT.seed===seed)roomPres({bt:{st:"play",mode}});},2500);ROOM.join("m"+seed).then(r=>{if(!BT||BT.seed!==seed){r.leave();return;}BT.room=r;r.presence(btPres()).catch(()=>{});}).catch(()=>{if(BT&&!BT.res){BT.opp=null;BT.npc=npcInit();say("相手とつながらなかったので、NPCと対戦します",3);}});}
+}
+const btPres=()=>({n:(S.name||"").slice(0,12),x:+(pl.x/U).toFixed(1),y:+(pl.y/U).toFixed(1),a:+pl.a.toFixed(2),v:Math.round(pl.v),b:S.body,d:BT.done,f:BT.fin||0});
+// 対戦の進行（毎フレーム）
+function btTick(dt){if(!BT||BT.res)return;const now=Date.now();
+  if(BT.count>0){BT.count=(BT.goAt-now)/1000;pl.v=0;if(BT.count<=0){BT.t0=now;jobs=[BT.seq[BT.idx++]];refreshLabels();say("スタート！ "+jobs[0].from.name+"へ",2.5);}}
+  if(BT.opp&&!BT.seen&&performance.now()-BT.oppSeen>12000){BT.opp=null;BT.npc=npcInit();if(BT.room){BT.room.leave().catch(()=>{});BT.room=null;}say("相手とつながらなかったので、NPCと対戦します",3);}
+  if(BT.room){const op=BT.room.peers().find(p=>p.peer===BT.opp);
+    if(op&&op.presence&&op.presence.x!=null){BT.oppSeen=performance.now();BT.seen=true;const q=op.presence;BT.op={x:q.x*U,y:q.y*U,a:+q.a||0,v:+q.v||0,b:q.b,n:typeof q.n==="string"?q.n.slice(0,12):""};BT.oppDone=Math.min(BT_GOAL,q.d|0);if(q.f)BT.oppFin=+q.f;if(q.q&&!q.f&&BT.t0){btEnd("win","相手が対戦をやめました");return;}}
+    else if(BT.seen&&performance.now()-BT.oppSeen>8000){btEnd("win","相手との接続が切れました");return;}
+    if(now-(BT.lastP||0)>150){BT.lastP=now;BT.room.presence(btPres()).catch(()=>{});}}
+  if(BT.npc)npcTick(dt);
+  if(BT.ghost)P3.ghostTick();
+  if(!BT.t0)return;
+  if(BT.fin){const of_=BT.oppFin||BT.gFin;if(of_&&of_<BT.fin)btEnd("lose");else if(now-BT.finAt>1500)btEnd("win");}
+  else if(BT.oppFin)btEnd("lose");
+  else if(now-BT.t0>BT_LIMIT)btEnd(BT.done>BT.oppDone?"win":BT.done<BT.oppDone?"lose":"draw","時間切れ");}
+// 届けたとき（品質30%未満は数えない）
+function btDeliver(j){jobs.splice(jobs.indexOf(j),1);
+  if(j.q<30)say("「これは受け取れません…」 品質が低すぎて、数えられませんでした",3);
+  else{BT.done++;if(BT.rec)BT.rec.d.push(Date.now()-BT.t0);let m=`配達 ${BT.done}/${BT_GOAL} 件目！`;
+    if(BT.mode==="B"){const tf=clamp(j.par/Math.max(1,j.time),.6,1.5),pay=j.base+Math.round(j.bonus*tf*(.3+.7*j.q/100)/10)*10,qb=j.q>=99.999?Math.round(pay*(.2+Math.random()*.1)/10)*10:0;S.money+=pay+qb;BT.earn+=pay+qb;m+=` +${pay+qb}円`;}
+    say(m,2.5);}
+  if(BT.done>=BT_GOAL){BT.fin=Date.now()-BT.t0;BT.finAt=Date.now();if(BT.room)BT.room.presence(btPres()).catch(()=>{});}
+  else{jobs=[BT.seq[BT.idx++]];refreshLabels();}}
+const mmss=ms=>{const s=Math.max(0,Math.round(ms/1000));return `${Math.floor(s/60)}分${String(s%60).padStart(2,"0")}秒`;};
+function btEnd(res,why){if(!BT||BT.res)return;BT.res=res;BT.endT=Date.now();if(BT.room)BT.room.presence(btPres()).catch(()=>{});
+  const t=BT.fin||(BT.endT-(BT.t0||BT.endT)),title=res==="win"?"勝ち！":res==="lose"?"負け…":"引き分け";
+  // 対戦のお金：形式Aは4,000円、形式Bは対戦の終わりに残った所持金。ふだんのお金にすぐ入れて保存する
+  BT.firstWin=BT.mode==="R"&&res==="win"&&!((S.rv||{})[BT.rival.id]);BT.prize=BT.mode==="D"||BT.mode==="G"?P3.prize(res):BT.mode==="R"?P2.rivalPrize(BT.rival,res):BT.mode==="A"?4000:Math.max(0,Math.round(S.money));
+  try{const s0=JSON.parse(BT.saved);s0.money+=BT.prize;P2.btSaved(s0,res);P3.btSaved(s0,res);BT.saved=JSON.stringify(s0);localStorage.setItem(KEY,BT.saved);}catch(e){}
+  BT.share=`まちかど宅配便の対戦（${BT_NAME[BT.mode]}）で${res==="win"?"勝ちました！":res==="lose"?"負けました…":"引き分けでした"} ${BT.done}件配達・${mmss(t)}（相手 ${BT.oppDone}件） #まちかど宅配便`;
+  open(`<h2>対戦の結果：${title}</h2><p>${why?why+"<br>":""}形式${BT.mode}「${BT_NAME[BT.mode]}」／相手：${BT.npc?"NPC":"ほかのプレイヤー"}</p>
+    <p>あなた ${BT.done}/${BT_GOAL}件　相手 ${BT.oppDone}/${BT_GOAL}件<br>${BT.fin?"5件までの時間 "+mmss(BT.fin):"経過時間 "+mmss(t)}${BT.mode==="B"?`<br>稼いだお金 ${BT.earn}円`:""}</p>
+    <p style="background:#fff3c4;border-radius:8px;padding:6px 8px"><b>手元に入るお金 ${BT.prize.toLocaleString()}円</b><br><small>${BT.mode==="A"?"形式Aの対戦のお金":"形式Bで最後に残った所持金"}。ふだんの所持金に入りました</small></p>
+    <div class="row"><button data-a="btagain">もう一度対戦</button></div><div class="row"><button data-a="btshare">結果をSNSに投稿して、もう一度対戦</button></div><div class="row"><button data-a="btquit" class="sub">対戦をやめる</button></div>`);
+  P2.btResult(res);P3.result(res);}
+function btQuit(){if(!BT)return;if(BT.room){BT.room.presence({q:1}).catch(()=>{});const r=BT.room;setTimeout(()=>r.leave().catch(()=>{}),400);}
+  roomPres({bt:null});S=JSON.parse(BT.saved);jobs=BT.savedJobs||[];const m=BT.mode;BT=null;offers=null;sig="";refreshLabels();
+  Object.assign(pl,{x:BASE.x,y:BASE.y,v:0,sta:maxSta(),exh:false,hit:0});if(ghost)ghost.root.visible=false;return m;}
+let SHARE_T="";
+function btShare(){const t=BT&&BT.share;if(!t)return;SHARE_T=t;
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});}catch(e){}
+  try{if(navigator.share&&(!navigator.canShare||navigator.canShare({text:t}))){navigator.share({text:t}).catch(()=>{});return;}}catch(e){}
+  try{window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(t),"_blank","noopener");}catch(e){}}
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// NPC：同じ依頼を、道を通って順に届ける（速さは自分の乗り物の約8〜9割。形式Bは途中で乗り物を買いかえる想定）
+let NAVG=null;
+function navGrid(){if(NAVG)return NAVG;const C=2,w=Math.floor(COLS/C),h=Math.floor(ROWS/C),g=new Uint8Array(w*h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){let ok=1;for(let b=0;b<C&&ok;b++)for(let a=0;a<C;a++){const t=GRID[(j*C+b)*COLS+i*C+a];if(!(t===1||t===2||t===3||t===4||t===5||t===8)){ok=0;break;}}g[j*w+i]=ok;}
+  return NAVG={w,h,g,C};}
+function navPath(x0,y0,x1,y1){const N=navGrid(),C=N.C,W=N.w,cell=(x,y)=>[clamp(Math.floor(x/U/C),0,W-1),clamp(Math.floor(y/U/C),0,N.h-1)];
+  const snap=([i,j])=>{if(N.g[j*W+i])return j*W+i;for(let r=1;r<10;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const ii=i+a,jj=j+b;if(ii>=0&&jj>=0&&ii<W&&jj<N.h&&N.g[jj*W+ii])return jj*W+ii;}return j*W+i;};
+  const s=snap(cell(x0,y0)),e=snap(cell(x1,y1)),prev=new Int32Array(W*N.h).fill(-1),q=new Int32Array(W*N.h);let h=0,t=0;prev[s]=s;q[t++]=s;
+  while(h<t){const c=q[h++];if(c===e)break;const ci=c%W;for(const d of [1,-1,W,-W]){const n=c+d;if(n<0||n>=W*N.h||(d===1&&ci===W-1)||(d===-1&&ci===0)||prev[n]>=0||!N.g[n])continue;prev[n]=c;q[t++]=n;}}
+  if(prev[e]<0)return [[x0,y0],[x1,y1]];
+  const pts=[];for(let c=e;c!==s;c=prev[c])pts.push([((c%W)+.5)*C*U,(Math.floor(c/W)+.5)*C*U]);pts.reverse();
+  const los=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/U);for(let k=1;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n,i=Math.floor(x/U/C),j=Math.floor(y/U/C);if(!N.g[j*W+i])return false;}return true;};
+  const out=[[x0,y0]];let i=0;while(i<pts.length){let k=i;while(k+1<pts.length&&los(out[out.length-1],pts[k+1]))k++;out.push(pts[k]);i=k+1;}
+  out.push([x1,y1]);return out;}
+function npcInit(){if(BT.mode==="R"&&BT.rival)return {x:BASE.x,y:BASE.y,a:pl.a,ta:pl.a,v:0,done:0,idx:0,stage:0,path:null,pi:1,wait:0,kmh:BT.rival.kmh,diff:.97};let kmh=22.5;if(BT.mode==="A"){const s=JSON.parse(BT.saved),B=BODIES[s.body]||BODIES.mama;kmh=B.kmh*(B.moto?1:1+.02*Math.min(20,(s.gym&&s.gym.power)||0));}
+  return {x:BASE.x,y:BASE.y,a:pl.a,ta:pl.a,v:0,done:0,idx:0,stage:0,path:null,pi:1,wait:0,kmh,diff:.8+Math.random()*.1};}
+function npcTick(dt){const n=BT.npc;if(!BT.t0||n.fin){BT.op={x:n.x,y:n.y,a:n.a,v:0,b:"mama"};return;}
+  if(n.wait>0){n.wait-=dt;n.v=0;}
+  else{const job=BT.seq[n.idx],tg=n.stage===0?job.from:job.to;if(!n.path){n.path=navPath(n.x,n.y,tg.x,tg.y);n.pi=1;}
+    const kmh=BT.mode==="B"?(n.done>=2?36:22.5):n.kmh,sp=kmh/3.6*U*n.diff;n.v=sp;let mv=sp*dt;
+    while(mv>0&&n.pi<n.path.length){const [px,py]=n.path[n.pi],dx=px-n.x,dy=py-n.y,d=Math.hypot(dx,dy);if(d>.01)n.ta=Math.atan2(dy,dx);if(d<=mv){n.x=px;n.y=py;mv-=d;n.pi++;}else{n.x+=dx/d*mv;n.y+=dy/d*mv;mv=0;}}
+    if(n.pi>=n.path.length){n.path=null;n.wait=1.5;if(n.stage===0)n.stage=1;else{n.stage=0;n.idx++;n.done++;BT.oppDone=n.done;if(n.done>=BT_GOAL){n.fin=true;BT.oppFin=Date.now()-BT.t0;}}}}
+  n.a+=Math.atan2(Math.sin(n.ta-n.a),Math.cos(n.ta-n.a))*Math.min(1,dt*6);BT.op={x:n.x,y:n.y,a:n.a,v:n.v,b:"mama"};}
+// 相手の姿（人型＋簡単な自転車。ぶつからない）
+let ghost=null;
+function ghostMake(cl){const g={root:new THREE.Group(),ph:0,x:0,y:0,a:0},gm=c=>new THREE.MeshLambertMaterial({color:c});
+  const fm=gm(cl?cl[2]:"#2fb5e8"),tm=gm("#25242b"),bk=new THREE.Group();
+  [.52,-.52].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.33,.035,8,20),tm);w.rotation.y=Math.PI/2;w.position.set(0,.36,z);bk.add(w);});
+  const bar=(a,b,t)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),m=new THREE.Mesh(new THREE.CylinderGeometry(t,t,A.distanceTo(B),6),fm);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());bk.add(m);};
+  bar([0,.36,.52],[0,1.0,.38],.025);bar([0,.36,-.52],[0,.28,.02],.025);bar([0,.28,.02],[0,.92,-.16],.028);bar([0,.92,-.16],[0,.86,.36],.025);bar([0,.28,.02],[0,.86,.36],.028);bar([-.25,1.02,.4],[.25,1.02,.4],.018);
+  const sd=new THREE.Mesh(new THREE.BoxGeometry(.13,.05,.26),tm);sd.position.set(0,.94,-.16);bk.add(sd);
+  g.root.add(bk);g.root.scale.setScalar(U);
+  if(WK.ready){const T=WK.T[0],w=wkClone(T);const m=wkMat(cl?cl[0]:"#2f7de1","#2b2a33","#e7b48c","#f2f2f2",1);w.root.traverse(o=>{if(o.isSkinnedMesh){o.material=o.userData.k==="body"?m:WK.eyeMat;o.frustumCulled=false;}});
+    const hm=new THREE.Mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.55),gm(cl?cl[1]:"#2f7de1"));hm.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0,1.66,0),new THREE.Quaternion(),new THREE.Vector3(.125,.13,.125)).premultiply(T.headInv));w.bones.Head.add(hm);
+    w.root.position.set(0,-.04,-.14);w.root.rotation.y=T.f<0?Math.PI:0;g.root.add(w.root);g.w=w;g.T=T;}
+  scene.add(g.root);return g;}
+function ghostPose(w,T,ph){const f=T.f,R=T.rest,D={},sw=a=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-f*a);
+  D.pelvis=new THREE.Quaternion();D.spine_01=sw(-.2);D.spine_02=sw(-.4);D.spine_03=sw(-.5);D.neck_01=sw(-.25);D.Head=sw(-.1);
+  [["l",0],["r",Math.PI]].forEach(([k,o])=>{const s=Math.sin(ph+o),c=Math.cos(ph+o),th=1.1+.35*s,kn=1.2+.45*c;
+    D["thigh_"+k]=sw(th);D["calf_"+k]=sw(th-kn);D["foot_"+k]=sw(.15);D["upperarm_"+k]=sw(1.0).multiply(T.down[k]);D["lowerarm_"+k]=sw(1.2).multiply(T.down[k]);D["hand_"+k]=D["lowerarm_"+k];});
+  for(const n of WAN){const r=R[n],b=w.bones[n],da=r.anc?D[r.anc]:null;WQ3.copy(r.PwI);if(da)WQ3.multiply(WQ2.copy(da).invert());b.quaternion.copy(WQ3.multiply(D[n]).multiply(r.Qw));}
+  w.bones.pelvis.position.copy(R.pelvis.p0);}
+function ghostDraw(dt){const op=BT&&BT.op;if(!op){if(ghost){ghost.root.visible=false;if(ghost.tag)ghost.tag.visible=false;}return;}
+  const lk=BT.rival||BT.look,ck=lk?lk.id:"";if(ghost&&ghost.ck!==ck){scene.remove(ghost.root);if(ghost.tag){scene.remove(ghost.tag);labels.splice(labels.indexOf(ghost.tag),1);}ghost=null;}
+  if(!ghost){ghost=ghostMake(lk&&lk.col);ghost.ck=ck;}const g=ghost,nm=lk?lk.n:BT.npc?"NPC":(op.n||"相手");g.root.visible=true;
+  if(g.tagT!==nm){if(g.tag){scene.remove(g.tag);labels.splice(labels.indexOf(g.tag),1);}g.tag=label(nm,"#2f7de1","#ffffff");g.tagT=nm;scene.add(g.tag);}
+  g.tag.visible=true;
+  if(BT!==g.bt){g.bt=BT;g.x=op.x;g.y=op.y;g.a=op.a;}
+  if(Math.hypot(op.x-g.x,op.y-g.y)>30*U){g.x=op.x;g.y=op.y;}
+  const k=Math.min(1,dt*8);g.x+=(op.x-g.x)*k;g.y+=(op.y-g.y)*k;g.a+=Math.atan2(Math.sin(op.a-g.a),Math.cos(op.a-g.a))*k;g.ph+=op.v*dt/(U*.9);
+  const y=gy(g.x,g.y);g.root.position.set(g.x,y,g.y);g.root.rotation.y=Math.atan2(Math.cos(g.a),Math.sin(g.a));g.tag.position.set(g.x,y+2.5*U,g.y);
+  if(g.w)ghostPose(g.w,g.T,g.ph);}
+/* ---------- 画面 ---------- */
+let view="";
+function open(html){paused=true;$("panel").innerHTML=html;$("modal").style.display="flex";$("panel").scrollTop=0;braking=false;for(const k in keys)keys[k]=false;}
+function close(){paused=false;view="";$("modal").style.display="none";}
+const row=(label,act,btn,off)=>`<div class="row"><span>${label}</span><button data-a="${act}" ${off?"disabled":""}>${btn}</button></div>`;
+const tireInfo=()=>{const b=bike();return `${TIRES[b.tire].name}　耐久 ${Math.ceil(b.dur)}%${b.flat?"（パンク中）":""}`;};
+const VIEWS={
+ base(){return `<h2>宅配営業所</h2><p>所持金 ${S.money}円</p>`+row("配達の依頼","board","見る",false)+
+  `<h3>対戦</h3><p>先に5件届けた方の勝ち（15分まで）。2人に同じ依頼が同じ順番で出ます。</p>`+
+  row("<b>形式A：いつもの自転車で</b><br>今の乗り物・改造・ジムのまま。対戦すると4,000円","btgo:A","相手をさがす",false)+row("<b>形式B：4,500円から</b><br>ママチャリと4,500円から、稼いで強くしながら。最後に残ったお金が手元に","btgo:B","相手をさがす",false)+
+  `<h3>ひとりで遊ぶ</h3>`+row("<b>今日のチャレンジ</b><br>毎日かわる依頼5件のタイムアタック","daily","挑む",false)+row("<b>ゴースト対戦</b><br>友だちのゴーストのコードで勝負","ghost","開く",false)+`<h3>営業所</h3>`+row("<b>ランク戦</b><br>ライバル配達員と勝負。町内→区→全国","rival","挑む",false)+row("<b>営業所の後輩</b><br>雇うと、待っている間もお金がたまる","office","見る",false)+row("<b>着せ替え</b><br>ヘルメット・シャツ・ズボン・バッグの色","cos","選ぶ",false)+
+  `<div class="row"><span></span><button data-a="close">閉じる</button></div>`;},
+ lobby(){const sh=SHARE_T?`<p style="font-size:12px;background:#f3efe3;border-radius:8px;padding:6px 8px">投稿文（コピー済み）：${escH(SHARE_T)}<br><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_T)}" target="_blank" rel="noopener">投稿画面が開かなかったときはこちら（X）</a></p>`:"";
+  return `<h2>対戦相手をさがしています</h2><p id="lobbyt"></p>${sh}<div class="row"><span></span><button data-a="btcancel" class="sub">やめる</button></div>`;},
+ board(){if(!offers)makeOffers();const cap=capacity(),u=used(),free=cap-u;
+  return `<h2>配達の依頼</h2><p>出発前チェック：${tireInfo()}<br>積める量：${u}／${cap}　<small>（自転車屋で配達バッグやかごを増やすと、いくつも掛け持ちできます）</small></p>`+
+  (jobs.length?"<h3>受けている仕事</h3>"+jobs.map((j,i)=>row(jobLine(j),"cancel:"+i,"やめる",j.picked&&j.kind==="deliv")).join(""):"")+
+  "<h3>新しい依頼</h3>"+offers.map((o,i)=>row(o.kind==="flyer"?`<b>副業：チラシ配り</b>（大きさ1）<br>近所の${o.n}軒のポストに入れる／1軒 ${o.per}円＋全部配ると ${o.bonus}円`:
+    o.kind==="chain"?`<span class="tg tc">連続のお使い</span><b>${o.who}</b><br>${o.stops.map(p=>p.name).join(" → ")}（約${o.dm}m）<br>報酬 ${yen(o.base+o.bonus)}`:
+    `${o.win?'<span class="tg tw">⏰時間指定</span>':""}${o.cod?'<span class="tg tm">💴着払い</span>':""}${o.oki?'<span class="tg to">📦置き配OK</span>':""}${o.reg?`<span class="tg treg">💗常連 ${o.reg.n}さん</span>`:""}${o.ev?`<span class="tg tev">🎐${o.ev}</span>`:""}<b>${o.item}</b>（大きさ${o.size}・${o.kg}kg）${trTags(o.tr)}<br>${o.from.name} → ${o.to.name}（約${o.dm}m）<br>難しさ <span class="st">${stars(o.d)}</span>　報酬 ${yen(o.base+o.bonus)}`,"take:"+i,o.size>free?"積めない":"受ける",o.size>free)).join("")+
+  `<div class="row"><button data-a="reroll" class="sub">ほかの依頼を見る</button><button data-a="close">出発する</button></div>`;},
+ bike(){const b=bike(),B=BODIES[S.body],m=S.money;
+  if(BT&&BT.mode!=="B")return `<h2>自転車屋</h2><p>対戦中（形式A・ランク戦）はパンク修理だけです。<br>${tireInfo()}</p>`+row("パンク修理（無料）","repairbt","直す",!b.flat)+`<div class="row"><span></span><button data-a="close">店を出る</button></div>`;
+  let h=`<h2>自転車屋${MOTO_ON?"（バイクも扱います）":""}</h2><p>所持金 ${m}円／今の乗り物 <b>${B.name}</b><br>${tireInfo()}／修理キット ${S.kits}個${B.moto?`／燃料 ${Math.ceil(b.fuel)}%`:""}</p>`;
+  h+=row("パンク修理（200円）","repair","直す",!b.flat||m<200)+row("修理キット（300円）","kit","買う",m<300);
+  if(B.moto){const c=Math.ceil((100-b.fuel)*3);h+=row(`給油して満タン（${c}円）`,"fuel","給油",c<=0||m<=0);}
+  h+="<h3>タイヤ交換（新品になる）</h3>"+Object.entries(TIRES).map(([k,t])=>row(`${t.name}（${t.price}円）<br>速さ×${t.speed}・パンクしやすさ×${t.risk}`,"tire:"+k,"交換",m<t.price)).join("");
+  h+="<h3>配達バッグ・荷台</h3>"+row(`配達バッグを追加（800円）<br>積める量+1・重さ+0.6kg／今 ${1+S.bags}個（最大4個）`,"bag",S.bags>=3?"最大":"買う",S.bags>=3||m<800);
+  h+=Object.entries(RACKS).map(([k,r])=>{const ok=B.slots.includes(k),has=b.racks[k];return row(`${r.name}（${r.price}円）積載+${r.cap}・重さ+${r.kg}kg${has?`<br><small>外すと${Math.round(r.price*.5/10)*10}円で下取り</small>`:""}`,"rack:"+k,!ok?"取付不可":has?"外す":"つける",!ok||(!has&&m<r.price));}).join("");
+  h+="<h3>改造</h3>"+Object.entries(PARTS).filter(([,p])=>!p.motoOnly||B.moto).map(([k,p])=>row(`${p.name}（${p.price}円）<br>${p.desc}`,"part:"+k,b.parts[k]?"装着済":"買う",b.parts[k]||m<p.price)).join("");
+  h+="<h3>乗り物</h3>"+Object.entries(BODIES).filter(([k])=>avail(k)).map(([k,v])=>{const own=S.owned.includes(k);return row(`<b>${v.name}</b>${own?"":`（${v.price}円）`}<br>時速${v.kmh}km${v.skmh?`（ダンシング${v.skmh}km）`:""}　${v.note}`,"body:"+k,k===S.body?"使用中":own?"乗り換える":"買う",k===S.body||(!own&&m<v.price)||carried().length>0)+(own&&k!==S.body&&k!=="mama"?row(`<small>${v.name}を下取りに出す（${Math.round(v.price*.5/10)*10}円）</small>`,"sell:"+k,"売る",false):"");}).join("");
+  return h+`<div class="row"><span></span><button data-a="close">店を出る</button></div>`;},
+ gym(){
+  if(BT&&BT.mode!=="B")return `<h2>まちかどジム</h2><p>対戦中（形式A・ランク戦）は使えません。</p><div class="row"><span></span><button data-a="close">帰る</button></div>`;
+  return `<h2>まちかどジム</h2><p>所持金 ${S.money}円<br>自転車の走りに効きます。「下げる」は200円です。</p>`+
+  Object.entries(GYM).map(([k,g])=>{const lv=S.gym[k],c=gymCost(k);return `<div class="row"><span>${g.n} Lv.${lv}／${g.max}<br><small>${g.d}</small></span><span style="display:flex;gap:6px"><button data-a="gymdown:${k}" class="sub" ${lv<=0||S.money<200?"disabled":""}>下げる</button><button data-a="gym:${k}" ${lv>=g.max||S.money<c?"disabled":""}>${lv>=g.max?"最大":`鍛える ${c}円`}</button></span></div>`;}).join("")+
+  `<div class="row"><span></span><button data-a="close">帰る</button></div>`;},
+ map(){return `<h2>町の地図</h2><canvas id="bigmap" style="display:block;margin:0 auto;border:2px solid #2b2a33;border-radius:8px;touch-action:none"></canvas>
+  <p style="font-size:12px;margin-top:6px"><span style="color:#d9a400">▲</span>自分　<span style="color:#ff2d1f">●</span>行き先　<span style="color:#ff9d00">●</span>チラシ　<span style="color:#9b4dff">●</span>落とし物　<span style="color:#1faa59">●</span>返す場所　<span style="color:#2f7de1">●</span>自転車屋　<span style="color:#d9482b">■</span>ジム　<span style="color:#2b2a33">■</span>宅配営業所</p>
+  <div class="row"><span></span><button data-a="close">閉じる</button></div>`;},
+ menu(){const bv=Math.round(SET.bgm*100),sv=Math.round(SET.se*100);return `<h2 class="ttl">まちかど宅配便</h2>
+  <div class="setb"><label>プレイヤー名<input id="pname" maxlength="12" value="${escH(S.name||"")}" placeholder="配達員" autocomplete="off"></label>
+  <label>BGM<input type="range" id="vbgm" min="0" max="100" step="5" value="${bv}"><span id="vbgmv">${bv}</span></label>
+  <label>効果音<input type="range" id="vse" min="0" max="100" step="5" value="${sv}"><span id="vsev">${sv}</span></label></div>
+  <p>☀ 晴れ／配達 ${S.done}件／スコア ${S.score}${typeof P2!=="undefined"?`／ランク <b>${P2.rankOf(S.score)}</b>`:""}</p>
+  <div class="tabs"><button data-a="dex" class="sub">📖 図鑑</button><button data-a="titles" class="sub">🏅 称号</button><button data-a="photo" class="sub">📷 写真を撮る</button></div>
+  <h3>遊び方</h3><p>1.「仕事を受ける」で依頼を選ぶ<br>2. 地図の▼のお店で荷物を受け取り、届け先へ<br>3. 稼いだら自転車屋（青）で改造、ジム（赤）で特訓<br>ときどき町に落とし物（地図の紫の印）が現れます。拾って持ち主（緑の印）に返すと、お礼がもらえます。<br>宅配営業所では、ほかの人（いなければNPC）と配達の速さを競う対戦ができます。</p>
+  <p>「ダンシング」ボタン（Shiftキー）を押している間はスピードが上がるが、体力を使う。ふつうにこぐだけなら疲れない。右上の地図をタップすると町全体の地図。<br>上でこぐ、左右でハンドル（スティック／矢印キー・WASD）。<br>下でブレーキ、止まってからもう一度下で後ろに下がります。<br>速いまま一気に曲がるとドリフト。90度ほど曲がってから戻すと加速します。<br>止まると体力が回復します。頭の上の黄色い矢印が目的地の方向です。<br>道の黄色い「＞」は、とがっている方が上り坂です。</p>
+  <p style="font-size:11px;color:#6b665a">町：浅草（浅草寺・田原町・蔵前）。国土交通省 PLATEAU の3D都市モデル（建物・道路・土地利用・樹木）と、国土地理院の標高タイルを加工して作成。信号機・横断歩道の位置は © OpenStreetMap contributors（ODbL）。</p><p id="loadst"></p><div class="row"><button data-a="close" id="startb">はじめる</button><button data-a="reset" class="sub">最初からやり直す</button></div>`;}
+};
+function show(v){view=v;open(VIEWS[v]());if(v==="map")drawBigMap();}
+$("panel").addEventListener("input",e=>{const t=e.target;
+  if(t.id==="vbgm"||t.id==="vse"){SET[t.id==="vbgm"?"bgm":"se"]=t.value/100;$(t.id+"v").textContent=t.value;AUD.vol(SET.bgm,SET.se);saveSet();}
+  if(t.id==="pname"){S.name=t.value.replace(/[\u0000-\u001f<>&"']/g,"").slice(0,12);save();}});
+function pay(c){if(S.money<c)return false;S.money-=c;return true;}
+$("panel").addEventListener("click",e=>{
+  const el=e.target.closest("button");if(!el||!el.dataset.a)return;const [a,k]=el.dataset.a.split(":"),b=bike();
+  if(typeof P4!=="undefined"&&P4.click(a,k,el))return;
+  if(typeof P3!=="undefined"&&P3.click(a,k,el))return;
+  if(typeof P2!=="undefined"&&P2.click(a,k,el))return;
+  if(a==="close"){if(view==="lobby"){LOBBY=null;roomPres({bt:null});}if(view==="menu"&&!(S.name||"").trim()){S.name="配達員";save();}close();return;}
+  if(a==="board"){show("board");return;}
+  if(a==="btgo"){SHARE_T="";btLobby(k);return;}
+  if(a==="btcancel"){LOBBY=null;roomPres({bt:null});close();return;}
+  if(a==="btagain"||a==="btshare"){SHARE_T="";if(a==="btshare")btShare();const m=btQuit();close();btLobby(m);return;}
+  if(a==="btquit"){SHARE_T="";btQuit();close();save();say("対戦をやめて、宅配営業所に戻りました",2.5);return;}
+  if(a==="repairbt"){b.flat=false;b.dur=Math.max(b.dur,40);}
+  if(a==="take"){const o=offers[+k];if(o.size>capacity()-used())return;jobs.push(o);if(o.win){o.wopen=GT+Math.round(o.par*.8);o.wclose=o.wopen+Math.max(45,Math.round(o.par*.7));}
+    offers[+k]=o.kind==="flyer"?makeFlyer():o.kind==="chain"?makeChain():makeOffer();refreshLabels();
+    say(o.kind==="flyer"?"チラシ配り：地図の橙色の家のポストに入れよう":`${o.from.name}へ荷物を取りに行こう`);}
+  if(a==="cancel"){const j=jobs[+k];if(j&&!(j.picked&&j.kind==="deliv")){jobs.splice(+k,1);refreshLabels();}}
+  if(a==="bag"&&S.bags<3&&pay(800))S.bags++;
+  if(a==="sell"&&S.owned.includes(k)&&k!==S.body&&k!=="mama"){S.money+=Math.round(BODIES[k].price*.5/10)*10;S.owned=S.owned.filter(x=>x!==k);delete S.bikes[k];}
+  if(a==="reroll")makeOffers();
+  if(a==="repair"&&b.flat&&pay(200)){b.flat=false;b.dur=Math.max(b.dur,40);}
+  if(a==="kit"&&pay(300))S.kits++;
+  if(a==="fuel"){const c=Math.min(S.money,Math.ceil((100-b.fuel)*3));S.money-=c;b.fuel=Math.min(100,b.fuel+c/3);}
+  if(a==="tire"&&pay(TIRES[k].price)){b.tire=k;b.dur=100;b.flat=false;}
+  if(a==="rack"){if(b.racks[k]){if(used()>capacity()-RACKS[k].cap){el.textContent="荷物が積めなくなります";return;}delete b.racks[k];S.money+=Math.round(RACKS[k].price*.5/10)*10;}else if(pay(RACKS[k].price))b.racks[k]=true;offers=null;}
+  if(a==="part"&&pay(PARTS[k].price))b.parts[k]=true;
+  if(a==="body"&&!avail(k))return;
+  if(a==="body"){if(!S.owned.includes(k)){if(!pay(BODIES[k].price))return;S.owned.push(k);}
+    const prev=S.body;S.body=k;if(used()>capacity()){S.body=prev;say("受けている荷物が積めません");}}
+  if(a==="gym"&&S.gym[k]<GYM[k].max&&pay(gymCost(k))){S.gym[k]++;S.gymCount++;pl.sta=maxSta();}
+  if(a==="gymdown"&&S.gym[k]>0&&pay(200)){S.gym[k]--;pl.sta=Math.min(pl.sta,maxSta());}
+  if(a==="cod"){codPick(+k);return;}
+  if(a==="reset"){if(el.dataset.sure){S=fresh();jobs=[];offers=null;refreshLabels();Object.assign(pl,{x:BASE.x,y:BASE.y,v:0,sta:100});save();close();}else{el.dataset.sure=1;el.textContent="もう一度押すと消えます";}return;}
+  save();const sc=$("panel").scrollTop;show(view);$("panel").scrollTop=sc;
+});
+$("board").onclick=()=>show("board");
+$("menu").onclick=()=>show("menu");
+$("mini").onclick=()=>show("map");
+function drawBigMap(){const c=$("bigmap");if(!c)return;const pw=$("panel").clientWidth-36,ph=innerHeight-190,k=Math.min(pw/COLS,ph/ROWS,1);
+  c.width=Math.round(COLS*k);c.height=Math.round(ROWS*k);const m=c.getContext("2d");m.imageSmoothingEnabled=true;m.drawImage(miniBase,0,0,c.width,c.height);
+  const P_=(p,f,r,sq)=>{m.fillStyle=f;m.strokeStyle="#fff";m.lineWidth=1.5;m.beginPath();if(sq)m.rect(p.x/T*k-r,p.y/T*k-r,r*2,r*2);else m.arc(p.x/T*k,p.y/T*k,r,0,7);m.fill();m.stroke();};
+  WD.marks.forEach(q=>{m.font="bold 11px sans-serif";m.textAlign="center";m.fillStyle="#2b2a33";m.fillText(q.name,q.x*k,q.z*k-6);});
+  spots.forEach(p=>P_(p,p.kind==="bike"?"#2f7de1":p.kind==="gym"?"#d9482b":"#2b2a33",p.kind==="bike"?3.5:4,p.kind!=="bike"));
+  LOST.forEach(o=>P_(o,"#9b4dff",5));
+  if(BT&&BT.op)P_(BT.op,"#2f7de1",6);
+  targets().forEach(({p,j})=>P_(p,j.kind==="flyer"?"#ff9d00":j.kind==="lost"?"#1faa59":"#ff2d1f",j.kind==="flyer"?4.5:6));
+  if(typeof P4!=="undefined")P4.mapDraw(m,k);
+  m.save();m.translate(pl.x/T*k,pl.y/T*k);m.rotate(pl.a);m.fillStyle="#ffd000";m.strokeStyle="#2b2a33";m.lineWidth=2;m.beginPath();m.moveTo(9,0);m.lineTo(-7,-6);m.lineTo(-7,6);m.closePath();m.fill();m.stroke();m.restore();}
+$("act").onclick=()=>{const p=near();if(!p||pl.v>60)return;
+  const here=jobs.filter(j=>stopsOf(j).includes(p));pl.v=0;
+  if(here.length){let res="";
+    for(const j of here){
+      if(j.kind==="lost"){jobs.splice(jobs.indexOf(j),1);S.money+=j.reward;P2.inc("lost");say(`${j.to.name}に${j.item}を返した！ お礼 ${j.reward}円`,3);continue;}
+      if(j.kind==="flyer"){j.stops.splice(j.stops.indexOf(p),1);S.money+=j.per;say(`チラシを入れた +${j.per}円（残り${j.stops.length}軒）`);
+        if(!j.stops.length){jobs.splice(jobs.indexOf(j),1);S.money+=j.bonus;P2.inc("flyer");say(`チラシ配り完了！ +${j.per}円＋ボーナス ${j.bonus}円`,3);}}
+      else if(j.kind==="chain"){const r=chainStep(j);if(r)res+=r;}
+      else if(!j.picked){j.picked=true;j.time=0;say(j.tr?`${j.item}を受け取った（${[...j.tr].map(c=>TR[c].n).join("・")}）。${j.to.name}へ！`:`${j.item}を受け取った。${j.to.name}へ！`,2.5);}
+      else if(j.bt)btDeliver(j);
+      else{const r=arrive(j);if(r==="cod"){refreshLabels();save();codAsk(j);return;}if(r)res+=r;}}
+    refreshLabels();save();if(res)open(`<h2>配達完了！</h2>${res}<button data-a="close">町に戻る</button>`);return;}
+  if(p.kind==="bike")show("bike");else if(p.kind==="gym")show("gym");else if(p.kind==="base"){if(BT)say("対戦中です");else show("base");}};
+let fixing=0;
+$("fix").onclick=()=>{if(bike().flat&&S.kits>0&&pl.v<5&&!fixing){fixing=3;}else if(pl.v>=5)say("止まってから修理しよう");};
+
+let hudHtml="";
+function ui(){
+  const ls=$("loadst");if(ls){ls.textContent=LD.ready?(LD.fail?`建物モデル ${LD.fail}件を読み込めず、箱で表示しています`:""):`町の建物を読み込み中… ${LD.done}/${LD.total}`;$("startb").disabled=!LD.ready;}
+  const b=bike(),B=BODIES[S.body];
+  const bar=(l,v,c)=>`${l}<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${c}"></i></div>`;
+  const g=grad(pl.x,pl.y),up=g.x*Math.cos(pl.a)+g.y*Math.sin(pl.a);
+  let h=`<b>${escH(S.name||"配達員")}</b>${typeof P2!=="undefined"?P2.badge():""}<br><b>${S.money.toLocaleString()}円</b><br>${B.name}　${Math.round(Math.abs(pl.v)/U*3.6)}km/h ${up>.06?"↗上り坂":up<-.06?"↘下り坂":""}<br>`;
+  h+=B.moto?bar("燃料",b.fuel,"#e6933a"):bar(pl.exh?"体力（息切れ中）":pl.stand?"体力（ダンシング中）":"体力",pl.sta/maxSta()*100,pl.exh?"#c8321e":"#3bae6c");
+  const cq=carried().filter(j=>j.kind==="deliv"||j.kind==="chain"),mq=cq.length?Math.min(...cq.map(j=>j.q)):100;
+  h+=cq.length?bar("荷物の品質 "+Math.round(mq)+"%",mq,"#4a7fd6"):`タイヤ耐久 ${Math.ceil(b.dur)}%<br>`;
+  h+=b.flat?`<b style="color:#c8321e">パンク中！（キット${S.kits}個）</b>`:`修理キット ${S.kits}個`;
+  if(h!==hudHtml){$("hud").innerHTML=h;hudHtml=h;}
+  const t=target();
+  $("job").style.display=jobs.length?"block":"none";
+  if(jobs.length){const jh=jobs.map(jobLine).join("<br>");if(jh!==$("job").dataset.h){$("job").innerHTML=jh;$("job").dataset.h=jh;}}
+  const p=near(),a=$("act");
+  if(p&&pl.v<=60){const here=jobs.filter(j=>stopsOf(j).includes(p));a.style.display="";
+    a.textContent=here.length?(here.some(j=>j.kind==="lost")&&here.length===1?"落とし物を返す":here.some(j=>j.kind==="flyer")?"チラシを入れる":here.some(j=>j.picked)?"届ける":"受け取る"):p.name+"に入る";}else a.style.display="none";
+  $("fix").style.display=b.flat&&S.kits>0?"":"none";
+  $("board").style.display=used()<capacity()?"":"none";
+  lobbyTick();AUD.music(BT?"battle":"town");
+  if(CODQ){const r=(CODQ.t-performance.now())/1000,el=$("codt");if(el)el.textContent=r>0?`残り ${Math.ceil(r)}秒`:"";if(r<=0)codPick(null);}
+  const bb=$("btbar");if(BT){bb.style.display="block";const rem=BT.t0?BT_LIMIT-(Date.now()-BT.t0):BT_LIMIT;
+    const tx=BT.count>0?`${BT.look?BT.look.title:BT.rival?"ランク戦 vs "+BT.rival.n:"対戦（形式"+BT.mode+"）"}　${Math.ceil(BT.count-.5)||"スタート！"}`:BT.look&&!BT.ghost?`あなた ${BT.done}/${BT_GOAL}　タイム ${mmss(BT.fin||Date.now()-BT.t0)}`:`あなた ${BT.done}/${BT_GOAL}　${BT.look?"ゴースト":BT.rival?BT.rival.n.slice(2):BT.npc?"NPC":"相手"} ${BT.oppDone}/${BT_GOAL}　残り ${Math.floor(rem/60000)}:${String(Math.floor(rem%60000/1000)).padStart(2,"0")}`;
+    if(bb.textContent!==tx)bb.textContent=tx;}else bb.style.display="none";
+  if(BT)$("board").style.display="none";
+  const sb=$("stand");sb.style.display=BODIES[S.body].moto?"none":"";sb.classList.toggle("on",!!pl.stand);
+}
+
+/* ---------- 描画(3D) ---------- */
+const HS=1; // 高さの見た目の倍率（実際の地形どおり）
+const gy=(x,y)=>height(x,y)*HS;
+const cv=$("cv");
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+const scene=new THREE.Scene();scene.background=new THREE.Color("#a9dcf5");scene.fog=new THREE.Fog("#a9dcf5",1000,2450);
+const cam=new THREE.PerspectiveCamera(62,1,2,46000);
+function resize(){renderer.setPixelRatio(Math.min(1.75,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?74:60;cam.updateProjectionMatrix();}
+addEventListener("resize",resize);resize();
+scene.add(new THREE.HemisphereLight(0xf6f9ff,0xaca597,.86));
+const sun=new THREE.DirectionalLight(0xffefd0,.56);sun.position.set(-.4,1,.5);scene.add(sun);
+// 空：地平線は明るい水色（遠くのかすみと同じ色）、上へ行くほど濃い青。ゆっくり流れる雲と、太陽のまわりの明るさ
+const SKY=(()=>{const u={t:{value:0},hz:{value:new THREE.Color("#a9dcf5")},zen:{value:new THREE.Color("#3a86cf")},mid:{value:new THREE.Color("#73b4e6")},sd:{value:new THREE.Vector3(-.4,.55,.5).normalize()}};
+  const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,
+   vertexShader:"varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}",
+   fragmentShader:`varying vec3 vD;uniform float t;uniform vec3 hz,zen,mid,sd;
+    float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+    float fbm(vec2 p){float a=.5,s=0.;for(int k=0;k<5;k++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+    void main(){vec3 d=normalize(vD);float e=max(d.y,0.);
+     vec3 c=mix(hz,mid,smoothstep(0.,.18,e));c=mix(c,zen,smoothstep(.18,.85,e));
+     float sg=max(dot(d,sd),0.);c+=vec3(1.,.92,.75)*(pow(sg,64.)*.6+pow(sg,6.)*.08);
+     if(d.y>.015){vec2 uv=d.xz/(d.y+.12)*1.6+vec2(t*.006,t*.002);float f=fbm(uv),f2=fbm(uv*2.3+4.);
+      float cl=smoothstep(.52,.78,f*.75+f2*.35)*smoothstep(.015,.16,d.y);
+      vec3 cc=mix(vec3(.80,.84,.90),vec3(1.),smoothstep(.45,.9,f2));c=mix(c,cc,cl*.92);}
+     else c=hz;
+     gl_FragColor=vec4(c,1.);}`});
+  const g=new THREE.Mesh(new THREE.SphereGeometry(1000,32,16),m);g.renderOrder=-10;g.frustumCulled=false;scene.add(g);scene.background=null;
+  return {u,g};})();
+const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const geoBox=new THREE.BoxGeometry(1,1,1);
+const box=(g,w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(geoBox,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m;};
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"));const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
+function label(text,bg,fg){const t=canvasTex(256,64,c=>{c.fillStyle=bg;c.fillRect(2,2,252,60);c.lineWidth=5;c.strokeStyle="#2b2a33";c.strokeRect(3,3,250,58);c.fillStyle=fg;c.font="bold 30px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(text,128,34,240);});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t}));s.scale.set(48,12,1);labels.push(s);return s;}
+const labels=[];
+
+// 遠くの景色のかすみ：町の霧（約160mで真っ白）とは別に、2〜3km先まで見えるようにする
+const HAZE={c:{value:new THREE.Color("#a9dcf5")},n:{value:1800},f:{value:40000},m:{value:.78}};
+const HZV="vec4 hzp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhzp=instanceMatrix*hzp;\n#endif\nvHz=(modelMatrix*hzp).xyz;";
+const HZF="gl_FragColor.rgb=mix(gl_FragColor.rgb,hzC,clamp((distance(vHz,cameraPosition)-hzN)/(hzF-hzN),0.,1.)*hzM);";
+function hazeShader(sh){Object.assign(sh.uniforms,{hzC:HAZE.c,hzN:HAZE.n,hzF:HAZE.f,hzM:HAZE.m});
+  sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vHz;").replace("#include <project_vertex>","#include <project_vertex>\n"+HZV);
+  sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vHz;uniform vec3 hzC;uniform float hzN,hzF,hzM;").replace("#include <fog_fragment>",HZF);}
+function hazeMat(m){m.fog=false;m.onBeforeCompile=hazeShader;m.customProgramCacheKey=()=>"hz";return m;}
+// 隅田川の水面：さざ波で明るさがゆらぎ、光が反射する
+const WATER={t:{value:0}};
+function waterMat(){const m=new THREE.MeshPhongMaterial({color:"#4f8fbf",specular:"#cfe6ff",shininess:60,fog:false});m.customProgramCacheKey=()=>"water";
+  m.onBeforeCompile=sh=>{hazeShader(sh);sh.uniforms.uT=WATER.t;
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWp;").replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vWp;uniform float uT;").replace("#include <normal_fragment_begin>",
+      "#include <normal_fragment_begin>\nfloat w1=sin(vWp.x*.021+uT*1.1)*cos(vWp.z*.017-uT*.9),w2=sin((vWp.x-vWp.z)*.043+uT*1.7);normal=normalize(normal+vec3(w1*.08+w2*.05,0.,w2*.06-w1*.04));diffuseColor.rgb*=1.+.07*w1+.04*w2;");};
+  return m;}
+// 地面：標高どおりの土台の上に、車道・歩道・公園・川などの形（PLATEAU の道路・土地利用）を重ねる
+{const SP=8*U,nx=Math.ceil(W/SP),nz=Math.ceil(H/SP),g=new THREE.PlaneGeometry(nx*SP,nz*SP,nx,nz);g.rotateX(-Math.PI/2);g.translate(nx*SP/2,0,nz*SP/2);
+ const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,gy(clamp(p.getX(i),0,W),clamp(p.getZ(i),0,H))-.1*U);g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,groundMat()));
+ const far=new THREE.Mesh(new THREE.PlaneGeometry(90000,90000),mat("#c7c2b4"));far.rotation.x=-Math.PI/2;far.position.set(W/2,-8,H/2);scene.add(far);
+ const LAYER={void:["#9fbf86",.02,1],water:["#5d9fd3",.02,1],park:["#8fc275",.03,1],grav:["#c9b48c",.03,1],asph:["#6d717c",.05,2],side:["#c6b9a8",.09,3],isl:["#7fae62",.1,3],edge:["#f1f0ea",.07,4]};
+ // 地面の質感（車道のアスファルト・歩道の板石・駐車場のコンクリート）。画像は世界の座標でくり返し貼る
+ const TL=new THREE.TextureLoader(),gtex=(f,c)=>{const t=TL.load("models/"+f);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;};
+ // 芝生の質感はその場で描く（緑のまだら模様）
+ const grassTex=canvasTex(256,256,c=>{c.fillStyle="#8fc275";c.fillRect(0,0,256,256);for(let n=0;n<2600;n++){const v=Math.random();c.fillStyle=v<.5?"rgba(70,120,50,.35)":v<.85?"rgba(170,210,120,.35)":"rgba(110,90,60,.25)";const x=Math.random()*256,y=Math.random()*256;c.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5);}});
+ grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
+ const GTEX={asph:[gtex("tex_asph.jpg"),6,"#c9cbd2"],side:[gtex("tex_side.jpg"),2.4,"#d3cfc8"],grav:[gtex("tex_conc.jpg"),4,"#c9c1b0"],park:[grassTex,5,"#ffffff"],void:[grassTex,7,"#c8d8b0"]};
+ for(const [k,[col,dy,po]] of Object.entries(LAYER)){const d=WD.ground[k];if(!d||!d.nt)continue;
+   const v=b64(d.v,Int16Array),ix=b64(d.i,Uint32Array),pos=new Float32Array(v.length/2*3),gt=GTEX[k],uv=gt?new Float32Array(v.length):null;
+   for(let n=0;n<v.length/2;n++){const x=v[n*2]/10*U,z=v[n*2+1]/10*U;pos[n*3]=x;pos[n*3+1]=gy(x,z)+dy*U;pos[n*3+2]=z;if(uv){uv[n*2]=v[n*2]/10/gt[1];uv[n*2+1]=v[n*2+1]/10/gt[1];}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(ix,1));geo.computeVertexNormals();
+   const mt=k==="water"?waterMat():new THREE.MeshLambertMaterial({color:gt?gt[2]:col,map:gt?gt[0]:null,polygonOffset:true,polygonOffsetFactor:-po,polygonOffsetUnits:-po*2});
+   if(k!=="water")shadeMat(mt);else{mt.polygonOffset=true;mt.polygonOffsetFactor=-po;mt.polygonOffsetUnits=-po*2;}
+   scene.add(new THREE.Mesh(geo,mt));}
+ // 中央分離帯：縁石で一段高く（約18cm）し、低い植え込み（ツツジなどの生け垣）を植える
+ {const d=WD.ground.isl;if(d&&d.nt){const v=b64(d.v,Int16Array),ix=b64(d.i,Uint32Array),cnt=new Map(),key=(a,b)=>a<b?a+","+b:b+","+a;
+   for(let t=0;t<ix.length;t+=3)for(const [a,b] of [[ix[t],ix[t+1]],[ix[t+1],ix[t+2]],[ix[t+2],ix[t]]]){const k=key(a,b);cnt.set(k,(cnt.get(k)||0)+1);}
+   const pos=[],H=.2*U;for(const [k,n] of cnt){if(n!==1)continue;const [a,b]=k.split(",").map(Number),ax=v[a*2]/10*U,az=v[a*2+1]/10*U,bx=v[b*2]/10*U,bz=v[b*2+1]/10*U,ya=gy(ax,az),yb=gy(bx,bz);
+     pos.push(ax,ya,az,bx,yb,bz,bx,yb+H,bz, ax,ya,az,bx,yb+H,bz,ax,ya+H,az);}
+   const cg=new THREE.BufferGeometry();cg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));cg.computeVertexNormals();
+   scene.add(new THREE.Mesh(cg,new THREE.MeshLambertMaterial({color:"#cfcac0",side:THREE.DoubleSide})));
+   // 上の面（土）も縁石の高さに
+   const tp=new Float32Array(v.length/2*3);for(let n=0;n<v.length/2;n++){const x=v[n*2]/10*U,z=v[n*2+1]/10*U;tp[n*3]=x;tp[n*3+1]=gy(x,z)+H;tp[n*3+2]=z;}
+   const tg=new THREE.BufferGeometry();tg.setAttribute("position",new THREE.BufferAttribute(tp,3));tg.setIndex(new THREE.BufferAttribute(ix,1));tg.computeVertexNormals();
+   scene.add(new THREE.Mesh(tg,mat("#6b5a42")));}
+  // 植え込み：分離帯のマスごとに、丸く刈りこんだ低木を並べる（幅の広い所は大きく）
+  const spots=[];for(let j=1;j<ROWS-1;j++)for(let i=1;i<COLS-1;i++){if(GRID[j*COLS+i]!==9)continue;let nb=0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(GRID[(j+b)*COLS+i+a]===9)nb++;
+    if(nb<2&&((i*7+j*13)%3))continue;spots.push([i,j,nb]);}
+  const o=new THREE.Object3D(),cl=new THREE.Color(),GR=["#4a7a3c","#568545","#3f6d35","#5f8b49","#3a6231"];
+  let r=12345;const rr=()=>{r=(r*1103515245+12345)&0x7fffffff;return r/0x7fffffff;};
+  makeBushes(spots.map(([i,j,nb])=>{const x=(i+.5+(rr()-.5)*.3)*U,z=(j+.5+(rr()-.5)*.3)*U,s=(nb>=3?1.15:.8)*(.85+rr()*.3);
+    o.position.set(x,gy(x,z)+(.2+.32*s)*U,z);o.rotation.set(0,rr()*6.28,0);o.scale.set(s*1.25*U,s*.8*U,s*1.25*U);o.updateMatrix();cl.set(GR[Math.floor(rr()*GR.length)]);return {x,z,M:o.matrix.elements.slice(),A:[[cl.r,cl.g,cl.b,rr()<.4?1:0]]};}));}
+ // 中央の点線（幅7m以上の道）
+ {const D=WD.dash,pos=new Float32Array(D.length*18),hw=.07*U;let o=0;
+  for(const [ax,az,bx,bz] of D){const x1=ax*U,z1=az*U,x2=bx*U,z2=bz*U,l=Math.hypot(x2-x1,z2-z1)||1,nx=-(z2-z1)/l*hw,nz=(x2-x1)/l*hw,y1=gy(x1,z1)+.08*U,y2=gy(x2,z2)+.08*U;
+    for(const [x,y,z] of [[x1+nx,y1,z1+nz],[x2+nx,y2,z2+nz],[x2-nx,y2,z2-nz],[x1+nx,y1,z1+nz],[x2-nx,y2,z2-nz],[x1-nx,y1,z1-nz]]){pos[o++]=x;pos[o++]=y;pos[o++]=z;}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Mesh(geo,shadeMat(new THREE.MeshBasicMaterial({color:"#e6e5de",side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}))));}
+}
+
+// ---------- 横断歩道・停止線・信号機（位置は OpenStreetMap の実データ） ----------
+// 横断歩道：幅45cmの白い帯を90cmおきに（帯は道と同じ向き、長さ4m）。停止線：車線の幅いっぱい、幅45cm
+{const pos=[],bar=(cx,cz,ux,uz,a,b)=>{const nx=-uz,nz=ux,P=[[cx-ux*a-nx*b,cz-uz*a-nz*b],[cx+ux*a-nx*b,cz+uz*a-nz*b],[cx+ux*a+nx*b,cz+uz*a+nz*b],[cx-ux*a+nx*b,cz-uz*a+nz*b]];
+   for(const i of [0,1,2,0,2,3]){const x=P[i][0]*U,z=P[i][1]*U;pos.push(x,gy(x,z)+.1*U,z);}};
+ for(const [x1,z1,x2,z2] of TF.xw){const l=Math.hypot(x2-x1,z2-z1),ux=(x2-x1)/l,uz=(z2-z1)/l;for(let t=.25;t<l-.2;t+=.9)bar(x1+ux*(t+.225),z1+uz*(t+.225),ux,uz,.225,2);}
+ for(const [x1,z1,x2,z2] of TF.stop){const l=Math.hypot(x2-x1,z2-z1);if(l<.5)continue;const ux=(x2-x1)/l,uz=(z2-z1)/l;bar((x1+x2)/2,(z1+z2)/2,ux,uz,l/2,.225);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+ scene.add(new THREE.Mesh(geo,shadeMat(new THREE.MeshBasicMaterial({color:"#e6e5de",side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12}))));}
+// 信号機：柱・腕・灯器（横型。左から青・黄・赤）と、歩行者用（上が赤・下が青の人の形）
+const SIGV=(()=>{const o=new THREE.Object3D(),M=new THREE.Matrix4(),L=new THREE.Matrix4(),nH=TF.heads.length,nP=TF.peds.length,grey=mat("#8d939b"),dark=mat("#41464e");
+  const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.12,1,8),grey,nH+nP),arm=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.11,1),grey,nH),
+    box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.22,.42,.26),dark,nH),pbox=new THREE.InstancedMesh(new THREE.BoxGeometry(.36,.7,.22),dark,nP),
+    lamp=new THREE.InstancedMesh(new THREE.CircleGeometry(.145,16),new THREE.MeshBasicMaterial(),nH*3),
+    icon=(walk,col)=>canvasTex(64,64,c=>{c.fillStyle="#3a3a3a";c.fillRect(0,0,64,64);c.fillStyle="#fff";c.beginPath();c.arc(32,13,7,0,7);c.fill();c.lineCap="round";c.lineWidth=9;c.strokeStyle="#fff";
+      c.beginPath();if(walk){c.moveTo(32,24);c.lineTo(29,40);c.moveTo(29,40);c.lineTo(18,57);c.moveTo(29,40);c.lineTo(42,56);c.moveTo(31,27);c.lineTo(17,36);c.moveTo(31,27);c.lineTo(45,35);}
+      else{c.moveTo(32,24);c.lineTo(32,40);c.moveTo(28,40);c.lineTo(27,58);c.moveTo(36,40);c.lineTo(37,58);c.moveTo(29,27);c.lineTo(24,44);c.moveTo(35,27);c.lineTo(40,44);}c.stroke();}),
+    pr=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:icon(false)}),nP),pg=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:icon(true)}),nP);
+  const put=(im,i,x,y,z,r,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,r,0);o.scale.set(sx,sy,sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);};
+  TF.heads.forEach(([ci,g,px,pz,hx,hz,r],i)=>{const X=px*U,Z=pz*U,Y=gy(X,Z),HX=hx*U,HZ=hz*U,dx=HX-X,dz=HZ-Z,l=Math.hypot(dx,dz);
+    put(pole,i,X,Y+2.85*U,Z,0,U,5.7*U,U);put(arm,i,(X+HX)/2,Y+5.45*U,(Z+HZ)/2,Math.atan2(dx,dz),U,U,Math.max(.2,l));
+    put(box,i,HX,Y+5.15*U,HZ,r,U,U,U);M.copy(o.matrix);
+    for(let k=0;k<3;k++){L.makeTranslation((k-1)*.39,0,.135);o.matrix.copy(M).multiply(L);lamp.setMatrixAt(i*3+k,o.matrix);}});
+  TF.peds.forEach(([ci,g,x,z,r],i)=>{const X=x*U,Z=z*U,Y=gy(X,Z);put(pole,nH+i,X,Y+1.6*U,Z,0,U,3.2*U,U);put(pbox,i,X,Y+2.75*U,Z,r,U,U,U);M.copy(o.matrix);
+    L.makeTranslation(0,.17,.115);o.matrix.copy(M).multiply(L);pr.setMatrixAt(i,o.matrix);L.makeTranslation(0,-.17,.115);o.matrix.copy(M).multiply(L);pg.setMatrixAt(i,o.matrix);});
+  const cl=new THREE.Color(),ON=["#19d39a","#ffb21e","#ff3b30"],OFF=["#24423a","#4a4128","#4a2a2a"];
+  for(let i=0;i<nH*3;i++)lamp.setColorAt(i,cl.set(OFF[i%3]));for(let i=0;i<nP;i++){pr.setColorAt(i,cl.set("#553333"));pg.setColorAt(i,cl.set("#2c4a3f"));}
+  for(const im of [pole,arm,box,pbox,lamp,pr,pg]){im.frustumCulled=false;scene.add(im);}
+  const last=[];
+  return {tick(){const bl=Math.floor(GT*2)%2;let ch=0,cp=0;
+    TF.heads.forEach(([ci,g],i)=>{const st=SIGS[ci].c[g];if(last[i]===st)return;last[i]=st;ch=1;for(let k=0;k<3;k++)lamp.setColorAt(i*3+k,cl.set(k===st?ON[k]:OFF[k]));});
+    TF.peds.forEach(([ci,g],i)=>{const st=SIGS[ci].p[g],v=st===2?2:st===1?(bl?0:3):0,j=nH+i;if(last[j]===v)return;last[j]=v;cp=1;
+      pr.setColorAt(i,cl.set(v===2?"#ff3b30":"#553333"));pg.setColorAt(i,cl.set(v===0?"#19d39a":"#2c4a3f"));});
+    if(ch)lamp.instanceColor.needsUpdate=true;if(cp){pr.instanceColor.needsUpdate=true;pg.instanceColor.needsUpdate=true;}}};})();
+
+// ---------- 建物 ----------
+// 形は PLATEAU の建物ごとの底面・高さ・道に面した正面（world.js の inst）。絵と部品は town.js（すべてオリジナル）
+// 元の値は「もとになった箱の大きさ」に対する倍率なので、その箱の幅・高さ・奥行（m）を持っておく
+const TDIM={house:[6.38,6.7,8.33],apart:[27.06,15.09,12.15],condo:[30.06,39.15,17.04],dept:[48.64,46.3,39.38],zakkyo:[12.04,20.54,15.01],shibuya:[9.04,26.49,13.4],kabuki:[10.64,20.69,11.2],
+ produce:[3.66,3.66,7.58],diner:[4.64,7.06,7.11],pharmacy:[7.44,3.74,7.8],clinic:[3.64,6.74,8.42]};
+const TOWN=makeTown({inst:WD.inst,dim:TDIM},typeof SENSO_SKIP==="function"?SENSO_SKIP:null),LD=TOWN.LD;
+// 電柱（細めの道の片側に約25mおき）と電線
+const poles=[],poleGrid={},poleLines=WD.poles.map(line=>line.map(([x0,z0,ang])=>{const x=x0*U,z=z0*U,p={x,z,r:Math.PI/2-ang};poles.push(p);
+  (poleGrid[Math.floor(x/T)+","+Math.floor(z/T)]??=[]).push(p);return p;}));
+function lam(m,vc){const o=new THREE.MeshLambertMaterial({name:m.name,vertexColors:vc,map:m.map,color:m.color.clone().convertLinearToSRGB(),emissive:m.emissive.clone().convertLinearToSRGB(),emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest});
+  [o.map,o.emissiveMap].forEach(t=>{if(t){t.encoding=THREE.LinearEncoding;t.anisotropy=4;}});if(o.transparent)o.depthWrite=false;return o;}
+// 乗り物と通行車（vehicles.js のオリジナルの形）
+makeCars();
+
+const SPH=new THREE.Sphere(),FAR=2500;
+function updateTown(){TOWN.update();updateNear();SENSO.tick();BLOB.tick();}
+
+// 公園の小物（ベンチ・植木鉢・街灯・噴水・パラソルつきテーブル・花だん）。公園の中ほどに、入口から離して置く
+const PROPS={items:[],types:{},ready:false};
+{const hr=(i,j)=>{const h=Math.sin(i*127.1+j*311.7)*43758.5453;return h-Math.floor(h);};
+ const TG={};WD.trees.forEach(([x,z])=>{(TG[Math.floor(x/4)+","+Math.floor(z/4)]??=[]).push([x,z]);});
+ const nearTree=(x,z,r)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const [tx,tz] of TG[(Math.floor(x/4)+a)+","+(Math.floor(z/4)+b)]||[])if(Math.hypot(tx-x,tz-z)<r)return true;return false;};
+ const EN=[...shops,...homes,...spots].map(p=>[p.x/U,p.y/U]);
+ const allPark=(i,j,r)=>{for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=COLS||jj>=ROWS||GRID[jj*COLS+ii]!==5)return false;}return true;};
+ const RAD={bench:.95,planter:.6,lantern:.3,fountain:.9,picnic:.7,flower:1.1};
+ for(let j=6;j<ROWS-6;j+=7)for(let i=6;i<COLS-6;i+=7){const h=hr(i,j),x=i+Math.floor(hr(j,i)*4)-2,z=j+Math.floor(h*4)-2;
+   const k=hr(x*3,z*7),type=k<.32?"bench":k<.5?"planter":k<.66?"lantern":k<.8?"flower":k<.92?"picnic":"fountain",big=type==="fountain"||type==="picnic"?3:2;
+   if(!allPark(x,z,big)||nearTree(x,z,2.2)||EN.some(([ex,ez])=>Math.hypot(ex-x,ez-z)<9))continue;
+   const it={type,x:x*U,z:z*U,y:gy(x*U,z*U),r:hr(x,z)*Math.PI*2};PROPS.items.push(it);
+   const rr=(RAD[type]+.47)*U,cells=Math.ceil(RAD[type]+1.5);
+   for(let b=-cells;b<=cells;b++)for(let a=-cells;a<=cells;a++)(poleGrid[(x+a)+","+(z+b)]??=[]).push({x:it.x,z:it.z,rr,kind:"prop"});}
+ // ベンチ・植木鉢・街灯・噴水・パラソルつきテーブル（vehicles.js のオリジナルの形）
+ const M4=new THREE.Matrix4(),Q4=new THREE.Quaternion(),S4=new THREE.Vector3(U,U,U),V4=new THREE.Vector3(),YA=new THREE.Vector3(0,1,0);
+ for(const type of Object.keys(PROPG)){const list=PROPS.items.filter((p,n)=>(p.type==="flower"?"flower"+n%3:p.type)===type);if(!list.length)continue;
+   const im=new THREE.InstancedMesh(PROPG[type](),vcMat(),list.length),pre=new Float32Array(list.length*16);im.count=0;im.frustumCulled=false;scene.add(im);
+   list.forEach((p,n)=>{M4.compose(V4.set(p.x,p.y,p.z),Q4.setFromAxisAngle(YA,p.r),S4);M4.toArray(pre,n*16);});PROPS.types[type]={list,parts:[{im,pre}]};}
+}
+function updateProps(fr){const cx=cam.position.x,cz=cam.position.z;
+  for(const t of Object.values(PROPS.types)){const vis=[];t.list.forEach((p,i)=>{if(Math.hypot(p.x-cx,p.z-cz)>160*U)return;SPH.center.set(p.x,p.y+U,p.z);SPH.radius=2*U;if(fr.intersectsSphere(SPH))vis.push(i);});
+    for(const {im,pre} of t.parts){const a=im.instanceMatrix.array;for(let k=0;k<vis.length;k++)a.set(pre.subarray(vis[k]*16,vis[k]*16+16),k*16);im.count=vis.length;im.instanceMatrix.needsUpdate=true;}}}
+
+// 町の外の景色（隅田川の向こう岸など）。東京23区 PLATEAU 2020 年版の建物を、箱にして並べる。入れない背景
+fetch("models/bg_east.json").then(r=>r.json()).then(d=>{
+  const y0=gy(1000*U,300*U),dec=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Int16Array(a.buffer);};
+  const flat=(v,y,col,po)=>{const pos=new Float32Array(v.length/2*3);for(let i=0;i<v.length/2;i++){pos[i*3]=v[i*2]/4*U;pos[i*3+1]=y;pos[i*3+2]=v[i*2+1]/4*U;}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,hazeMat(new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po*2})));scene.add(m);return m;};
+  flat(dec(d.ground),y0,"#b9b3a6",-1);
+  const wm=flat(dec(d.water),y0-.6*U,"#4f8fbf",-2);wm.material=waterMat();
+  const a=dec(d.b),n=d.n,bx=(()=>{const g=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);const ix=g.index.array;g.setIndex(Array.from(ix).filter((v,i)=>{const f=Math.floor(i/6);return f!==3;}));return g;})(),PAL=["#d9d4c8","#c9c2b4","#e6e1d6","#b9b6ae","#cfc6b8","#a9a49a","#ded8cc","#c2bcb0"];
+  // 窓：高さ約3.2mごとの横の帯と、約2.6mごとの縦の区切り（屋上には描かない）
+  const bm=new THREE.MeshLambertMaterial({color:"#ffffff"});bm.fog=false;bm.customProgramCacheKey=()=>"hzwin";
+  bm.onBeforeCompile=sh=>{hazeShader(sh);
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWn;").replace("#include <project_vertex>","#include <project_vertex>\nvWn=normalize((modelMatrix*instanceMatrix*vec4(objectNormal,0.)).xyz);");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vWn;").replace("#include <color_fragment>",
+      "#include <color_fragment>\nif(abs(vWn.y)<.5){float u=abs(vWn.x)>abs(vWn.z)?vHz.z:vHz.x;float fy=fract(vHz.y/"+(3.2*U).toFixed(1)+"),fx=fract(u/"+(2.6*U).toFixed(1)+");if(fy>.35&&fy<.8&&fx>.18&&fx<.82&&vHz.y>"+(1.5*U).toFixed(1)+")diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.42,.5),.75);}");};
+  const im=new THREE.InstancedMesh(bx,bm,n),o=new THREE.Object3D(),cl=new THREE.Color();
+  for(let i=0;i<n;i++){const k=i*7;o.position.set(a[k]/8*U,y0-.3*U,a[k+1]/8*U);o.rotation.set(0,-a[k+5]/1000,0);o.scale.set(a[k+2]/10*U,a[k+4]/10*U,a[k+3]/10*U);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,cl.set(PAL[a[k+6]&7]));}
+  im.frustumCulled=false;scene.add(im);
+  // 東の空にそびえる電波塔（形は簡単にした）
+  const T=new THREE.Group(),tm=hazeMat(new THREE.MeshLambertMaterial({color:"#e3ebf1"})),gm=hazeMat(new THREE.MeshLambertMaterial({color:"#8395a5"}));
+  const cyl=(r1,r2,y1,y2,m,seg)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,y2-y1,seg||16),m);c.position.y=(y1+y2)/2;T.add(c);};
+  cyl(20,36,0,340,tm,12);cyl(27,27,340,364,gm,24);cyl(16,20,364,445,tm);cyl(19,19,445,458,gm,24);cyl(9,14,458,497,tm);cyl(1.2,4,497,634,tm,8);
+  T.scale.setScalar(U);T.position.set(2050*U,y0,796*U);scene.add(T);
+}).catch(()=>{});
+// 木（PLATEAU の単独木。高さもデータどおり）・電線・浅草寺の境内
+{makePoles(poles);makeTrees(WD.trees);
+ // 電線（電柱の腕木の碍子どうしをたるませてつなぐ）
+ const pts=[],P=(p,lx,ly)=>{const c=Math.cos(p.r),s=Math.sin(p.r);return new THREE.Vector3(p.x+lx*c*U,gy(p.x,p.z)+ly*U,p.z-lx*s*U);};
+ poleLines.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];if(Math.hypot(a.x-b.x,a.z-b.z)>34*U)continue;
+   for(const ly of [7.86,9.03])for(const lx of [-.88,0,.88]){const A=P(a,lx,ly),B=P(b,lx,ly);let q=A;for(let k=1;k<=4;k++){const t=k/4,n=A.clone().lerp(B,t);n.y-=Math.sin(t*Math.PI)*.45*U;pts.push(q,n);q=n;}}}});
+ scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:"#3a3945"})));
+}
+const SENSO=makeSenso();
+spots.forEach(p=>{const s=label(p.name,"#fffdf6","#2b2a33");s.position.set(p.x+(p.lx-p.x)*.15,gy(p.x,p.y)+4.6*U,p.y+(p.ly-p.y)*.15);scene.add(s);});
+const placeLabels=new Map();
+function refreshLabels(){const want=new Set(targets().map(t=>t.p));for(const [p,sp] of placeLabels)sp.visible=want.has(p);
+  for(const p of want)if(!placeLabels.has(p)){const sp=label(p.name,"#fffdf6","#2b2a33");sp.position.set(p.x+(p.lx-p.x)*.15,gy(p.x,p.y)+4.6*U,p.y+(p.ly-p.y)*.15);scene.add(sp);placeLabels.set(p,sp);}}
+// 名所（実在の名所なので、名前をそのまま出す）
+WD.marks.forEach(m=>{const s=label(m.name,"#c8432b","#fffdf6");s.position.set(m.x*U,gy(m.x*U,m.z*U)+m.y*U,m.z*U);scene.add(s);});
+
+// 通行人と車
+const headGeo=new THREE.SphereGeometry(5,10,8),bodyGeo=new THREE.CylinderGeometry(4,6,15,8);
+const legGeo=new THREE.BoxGeometry(3,8,3),pBody=new THREE.InstancedMesh(bodyGeo,new THREE.MeshLambertMaterial(),people.length),pHead=new THREE.InstancedMesh(headGeo,mat("#f3c9a0"),people.length),pLeg=new THREE.InstancedMesh(legGeo,mat("#3a3945"),people.length*2);
+{const c=new THREE.Color();people.forEach((p,i)=>pBody.setColorAt(i,c.set(p.col)));}
+const wheelGeo=new THREE.CylinderGeometry(7,7,5,12);wheelGeo.rotateX(Math.PI/2);
+const cBody=new THREE.InstancedMesh(geoBox,new THREE.MeshLambertMaterial(),cars.length),cCab=new THREE.InstancedMesh(geoBox,new THREE.MeshLambertMaterial(),cars.length),cGlass=new THREE.InstancedMesh(geoBox,mat("#bfe3f5"),cars.length),cWheel=new THREE.InstancedMesh(wheelGeo,mat("#25242b"),cars.length*4);
+{const c=new THREE.Color();cars.forEach((k,i)=>{cBody.setColorAt(i,c.set(k.col));cCab.setColorAt(i,c.set(k.col));});}
+[pBody,pHead,pLeg,cBody,cCab,cGlass,cWheel].forEach(m=>{m.frustumCulled=false;scene.add(m);});
+// ===== 通行人（Quaternius製・CC0の人型。骨を動かして歩かせる）=====
+const WK={ready:false,T:[],hairs:[],mats:[],eyeMat:null,list:[]};
+const WAN=["pelvis","spine_01","spine_02","spine_03","neck_01","Head","thigh_l","calf_l","foot_l","thigh_r","calf_r","foot_r","upperarm_l","lowerarm_l","hand_l","upperarm_r","lowerarm_r","hand_r"];
+const WQ1=new THREE.Quaternion(),WQ2=new THREE.Quaternion(),WQ3=new THREE.Quaternion(),WX=new THREE.Vector3(1,0,0),WY=new THREE.Vector3(0,1,0);
+function wkMat(sh,pa,sk,so,lg){const m=new THREE.MeshLambertMaterial({vertexColors:true,skinning:true});
+  const u={uS:{value:new THREE.Color(sh)},uP:{value:new THREE.Color(pa)},uK:{value:new THREE.Color(sk)},uO:{value:new THREE.Color(so)},uL:{value:lg}};
+  m.onBeforeCompile=sh_=>{Object.assign(sh_.uniforms,u);
+    sh_.fragmentShader="uniform vec3 uS,uP,uK,uO;uniform float uL;\n"+sh_.fragmentShader.replace("#include <color_fragment>",
+     "float la=step(.25,vColor.r)*step(vColor.r,.75)*step(.25,vColor.b);vec3 cc=uS*vColor.r+uP*vColor.g+uK*vColor.b+uO*max(0.,1.-vColor.r-vColor.g-vColor.b);diffuseColor.rgb*=mix(cc,mix(uK,uS,uL),la);");};
+  m.customProgramCacheKey=()=>"wk";return m;}
+function wkTemplate(g){
+  const sc=g.scene;sc.updateMatrixWorld(true);const B={};sc.traverse(o=>{if(o.isBone)B[o.name]=o;});
+  const inv=new THREE.Matrix4().copy(sc.matrixWorld).invert(),M=new THREE.Matrix4(),pq=new THREE.Vector3(),sv=new THREE.Vector3();
+  const mq=b=>{M.copy(inv).multiply(b.matrixWorld);const q=new THREE.Quaternion();M.decompose(pq,q,sv);return q;};
+  const mp=b=>{M.copy(inv).multiply(b.matrixWorld);return new THREE.Vector3().setFromMatrixPosition(M);};
+  const rest={};WAN.forEach(n=>{const b=B[n];let a=b.parent;while(a&&!WAN.includes(a.name))a=a.parent;
+    rest[n]={Qw:mq(b),PwI:mq(b.parent).invert(),anc:a?a.name:null,p0:b.position.clone()};});
+  // 前は+Zか−Zか（つま先の向き）
+  const f=Math.sign(mp(B.ball_l).z-mp(B.foot_l).z)||1;
+  // Tポーズの腕を下ろす回転
+  const down={};["l","r"].forEach(k=>{const d=mp(B["lowerarm_"+k]).sub(mp(B["upperarm_"+k])).normalize(),side=Math.sign(d.x)||1;
+    down[k]=new THREE.Quaternion().setFromUnitVectors(d,new THREE.Vector3(side*.17,-1,f*.05).normalize());});
+  const pelvisUp=new THREE.Vector3(0,1,0).applyQuaternion(mq(B.pelvis.parent).invert());
+  // 体の色分け（シャツ・ズボン・肌・靴、前腕は袖の長さで変える）
+  sc.traverse(o=>{if(!o.isSkinnedMesh)return;const nm=o.name;
+    if(/Eyes/.test(nm)){o.userData.k="eye";return;}if(/Eyebrows/.test(nm)){o.userData.k="brow";return;}o.userData.k="body";
+    const ge=o.geometry,P=ge.attributes.position,SI=ge.attributes.skinIndex,SW=ge.attributes.skinWeight,nms=o.skeleton.bones.map(b=>b.name),col=new Float32Array(P.count*3);
+    const gc=(A,i,k)=>k===0?A.getX(i):k===1?A.getY(i):k===2?A.getZ(i):A.getW(i);
+    for(let i=0;i<P.count;i++){let m=0,wm=-1;for(let k=0;k<4;k++){const w=gc(SW,i,k);if(w>wm){wm=w;m=gc(SI,i,k);}}
+      const n=nms[m],y=P.getY(i);let c;
+      if(/^(hand|index|middle|pinky|ring|thumb|neck|Head)/.test(n))c=[0,0,1];
+      else if(/^lowerarm/.test(n))c=[.5,0,.5];
+      else if(/^(upperarm|clavicle|spine)/.test(n))c=[1,0,0];
+      else if(/^(thigh|calf)/.test(n))c=[0,1,0];
+      else if(/^(foot|ball)/.test(n))c=[0,0,0];
+      else c=y<.95?[0,1,0]:[1,0,0];
+      col.set(c,i*3);}
+    ge.setAttribute("color",new THREE.BufferAttribute(col,3));ge.computeBoundingSphere();ge.boundingSphere.radius*=1.4;});
+  const headInv=new THREE.Matrix4().copy(inv).multiply(B.Head.matrixWorld).invert(),pelvisInv=new THREE.Matrix4().copy(inv).multiply(B.pelvis.matrixWorld).invert();
+  return {scene:sc,rest,f,down,headInv,pelvisInv,pelvisUp};
+}
+function wkClone(T){const root=T.scene.clone(true),bones={};root.traverse(o=>{if(o.isBone)bones[o.name]=o;});
+  let sk=null;root.traverse(o=>{if(o.isSkinnedMesh){if(!sk)sk=new THREE.Skeleton(o.skeleton.bones.map(b=>bones[b.name]),o.skeleton.boneInverses);o.bind(sk,o.bindMatrix);}});
+  return {root,bones};}
+function wkPose(w,T,ph,amp,t){
+  const R=T.rest,f=T.f,D={};
+  const swing=a=>WQ1.setFromAxisAngle(WX,-f*a).clone();
+  const s=Math.sin(ph),c=Math.cos(ph),s2=Math.sin(ph+Math.PI),c2=Math.cos(ph+Math.PI);
+  D.pelvis=new THREE.Quaternion().setFromAxisAngle(WY,.06*s*amp);
+  D.spine_01=D.pelvis;D.spine_02=new THREE.Quaternion();D.spine_03=new THREE.Quaternion().setFromAxisAngle(WY,-.08*s*amp);
+  D.neck_01=D.spine_03;D.Head=new THREE.Quaternion().setFromAxisAngle(WY,.03*Math.sin(t*.7));
+  [["l",s,c],["r",s2,c2]].forEach(([k,sn,cs])=>{
+    const th=.34*sn*amp,kn=(.08+.55*Math.max(0,cs))*amp+.04;
+    D["thigh_"+k]=swing(th);D["calf_"+k]=swing(th-kn);D["foot_"+k]=swing(Math.min(0,th-kn)*.3+.05*amp*Math.max(0,-cs));
+    const ar=-.32*sn*amp;
+    D["upperarm_"+k]=swing(ar).multiply(T.down[k]);D["lowerarm_"+k]=swing(ar+.25+.15*amp).multiply(T.down[k]);D["hand_"+k]=D["lowerarm_"+k];});
+  for(const n of WAN){const r=R[n],b=w.bones[n];const da=r.anc?D[r.anc]:null;
+    WQ3.copy(r.PwI);if(da)WQ3.multiply(WQ2.copy(da).invert());b.quaternion.copy(WQ3.multiply(D[n]).multiply(r.Qw));}
+  const bob=(Math.abs(Math.cos(ph))*.035-.02)*amp;w.bones.pelvis.position.copy(R.pelvis.p0).addScaledVector(T.pelvisUp,bob/(w.bones.pelvis.parent.getWorldScale(WX.clone()).y||1));
+  WX.set(1,0,0);
+}
+{const gl=new THREE.GLTFLoader();let n=0;const done=()=>{if(++n<3)return;
+   const SH=["#f4f4f0","#2c3e66","#8a8f99","#3f6b5a","#2b2a2f","#9cc3e6","#6b7a4a","#c8423a","#5b8fd1","#d9a63a","#4a6fa8","#7b4a8c"],
+     PA=["#2e3d5c","#222226","#7d6a4b","#6b6e75","#4a3a30","#3d4f6e"],SK=["#f1cfb2","#e7b48c","#d9a27a","#f6dcc6"],SO=["#f2f2f2","#222","#6b4a30","#c0c4ca"];
+   for(let i=0;i<14;i++)WK.mats.push(wkMat(SH[i%SH.length],pick(PA),pick(SK),pick(SO),Math.random()<.5?1:0));
+   WK.eyeMat=new THREE.MeshLambertMaterial({color:"#1d1a17",skinning:true});
+   WK.skirtGeo=new THREE.CylinderGeometry(.155,.27,.44,14,1,true).translate(0,.78,0);
+   const HC=["#1d1a17","#2e231b","#4a3626","#3a3a3a","#6b4f36"];WK.hairMats=HC.map(c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));WK.browMats=HC.map(c=>new THREE.MeshLambertMaterial({color:c,skinning:true}));
+   people.forEach((p,i)=>{const fem=i%2===1,T=WK.T[fem?1:0],w=wkClone(T);w.T=T;
+     const hc=Math.floor(Math.random()*WK.hairMats.length),skirt=fem&&Math.random()<.5,sk=pick(SK),
+       bm=skirt?wkMat(pick(SH),Math.random()<.5?sk:"#2a2628",sk,pick(SO),Math.random()<.5?1:0):WK.mats[i%WK.mats.length];
+     w.small=[];w.root.traverse(o=>{if(!o.isSkinnedMesh)return;o.material=o.userData.k==="eye"?WK.eyeMat:o.userData.k==="brow"?WK.browMats[hc]:bm;o.frustumCulled=true;if(o.userData.k!=="body")w.small.push(o);});
+     const hs=fem?pick(["Hair_Long","Hair_Buns","Hair_Long"]):pick(["Hair_SimpleParted","Hair_Buzzed","Hair_SimpleParted"]),hm=WK.hairs[hs];
+     if(hm){const h=new THREE.Mesh(hm.geometry,WK.hairMats[hc]);h.applyMatrix4(T.headInv);w.bones.Head.add(h);}
+     if(skirt){const sm=new THREE.Mesh(WK.skirtGeo,new THREE.MeshLambertMaterial({color:pick(["#2c3e66","#8a3b4a","#3a3a3a","#c9b48c","#4a6b5a","#e0e0e0"]),side:THREE.DoubleSide}));sm.applyMatrix4(T.pelvisInv);w.bones.pelvis.add(sm);}
+     w.root.scale.setScalar(U*(fem?.98:.95));w.root.visible=false;scene.add(w.root);p.w=w;p.ph=Math.random()*6.28;p.h=Math.atan2(p.dx,p.dy);});
+   [pBody,pHead,pLeg].forEach(m=>m.visible=false);WK.ready=true;};
+ ["models/walker_m.json","models/walker_f.json"].forEach((u,k)=>gl.load(u,g=>{WK.T[k]=wkTemplate(g);done();},undefined,e=>console.warn("walker",e)));
+ gl.load("models/hair.json",g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);WK.hairs[o.name]=o;}});done();},undefined,e=>{console.warn("hair",e);done();});}
+function wkDraw(now){
+  for(const p of people){const w=p.w;if(!w)continue;const d=Math.hypot(p.x-cam.position.x,p.y-cam.position.z);
+    w.root.visible=d<100*U;if(!w.root.visible)continue;const nearF=d<35*U;if(w.nearF!==nearF){w.nearF=nearF;w.small.forEach(o=>o.visible=nearF);}
+    w.root.position.set(p.x,gy(p.x,p.y),p.y);w.root.rotation.y=p.h+(w.T.f<0?Math.PI:0);
+    if(d<70*U||p.lastPose===undefined||now-p.lastPose>100){p.amp=(p.amp??0)+(Math.min(1,(p.mv||0)/18)-(p.amp??0))*.15;wkPose(w,w.T,p.ph,p.amp,now/1000+p.ph);p.lastPose=now;}}
+}
+
+const LM=(x,y,z,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
+const PL={body:LM(0,14,0),head:LM(0,26,0),l1:LM(0,4,-3),l2:LM(0,4,3)},CL={body:LM(0,14,0,48,14,28),cab:LM(-3,27,0,26,12,25),glass:LM(-3,28,0,27,8,26),w:[[15,13],[15,-13],[-15,13],[-15,-13]].map(([x,z])=>LM(x,7,z))};
+const WRX=new THREE.Matrix4(),WT=new THREE.Matrix4(),ZERO=new THREE.Matrix4().makeScale(0,0,0),GC=new THREE.Color(),GM=new THREE.Matrix4(),TM=new THREE.Matrix4(),GQ=new THREE.Quaternion(),GE=new THREE.Euler(0,0,0,"YZX"),GV=new THREE.Vector3(),GS=new THREE.Vector3();
+// 自分の乗り物（装備が変わると作り直す）
+const player=new THREE.Group();player.rotation.order="YZX";player.scale.setScalar(.52);scene.add(player);
+let sig="",wheels=[],legs=[];
+// ===== 乗り手（Quaternius製・CC0の人型モデル。骨を動かして自転車に乗せる）=====
+const RD={ready:false,root:new THREE.Group(),B:{},rest:{},fq:{},cfg:null,stT:0,inv:new THREE.Matrix4(),cranks:[],helm:[]};
+const RZ=new THREE.Vector3(0,0,1),RA=new THREE.Vector3(),RB=new THREE.Vector3(),RC=new THREE.Vector3(),RDv=new THREE.Vector3(),RP=new THREE.Vector3(),RK=new THREE.Vector3(),RV1=new THREE.Vector3(),RV2=new THREE.Vector3(),RT=new THREE.Vector3();
+const RQ1=new THREE.Quaternion(),RQ2=new THREE.Quaternion(),RQ3=new THREE.Quaternion(),RM=new THREE.Matrix4(),RS=new THREE.Vector3(),RS2=new THREE.Vector3();
+function rrPos(b,o){b.getWorldPosition(o);return o.applyMatrix4(RD.inv);}
+function rrQuat(b,o){b.updateWorldMatrix(true,false);RM.copy(RD.inv).multiply(b.matrixWorld);RM.decompose(RS,o,RS2);return o;}
+function setRrQuat(b,q){rrQuat(b.parent,RQ3);b.quaternion.copy(RQ3).invert().multiply(q);b.updateMatrixWorld(true);}
+function rotRr(b,ang){rrQuat(b,RQ1);RQ2.setFromAxisAngle(RZ,ang).multiply(RQ1);setRrQuat(b,RQ2);}
+function setRrPos(b,p){b.parent.updateWorldMatrix(true,false);RM.copy(RD.inv).multiply(b.parent.matrixWorld).invert();b.position.copy(p).applyMatrix4(RM);b.updateMatrixWorld(true);}
+function ik2(U,L,E,T,pole){
+  rrPos(U,RA);rrPos(L,RB);rrPos(E,RC);
+  const a=RA.distanceTo(RB),b=RB.distanceTo(RC);RDv.subVectors(T,RA);
+  let d=RDv.length();d=Math.min((a+b)*.999,Math.max(Math.abs(a-b)*1.001+1e-4,d));RDv.normalize();
+  const x=(d*d+a*a-b*b)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));
+  RP.copy(pole).addScaledVector(RDv,-pole.dot(RDv)).normalize();
+  RK.copy(RA).addScaledVector(RDv,x).addScaledVector(RP,h);
+  RV1.subVectors(RB,RA).normalize();RV2.subVectors(RK,RA).normalize();
+  RQ2.setFromUnitVectors(RV1,RV2);rrQuat(U,RQ1);RQ2.multiply(RQ1);setRrQuat(U,RQ2);
+  rrPos(L,RB);rrPos(E,RC);RT.copy(RA).addScaledVector(RDv,d);
+  RV1.subVectors(RC,RB).normalize();RV2.subVectors(RT,RB).normalize();
+  RQ2.setFromUnitVectors(RV1,RV2);rrQuat(L,RQ1);RQ2.multiply(RQ1);setRrQuat(L,RQ2);
+}
+// 乗り物ごとの寸法（単位は乗り手の縮尺。s は1mあたりの長さ）
+const RCFG={
+ road:{s:28.8,saddle:[-8.9,29.3],bb:[-2.9,8.4],cr:4.9,hand:[11.8,25.1],hw:5.8,pw:2.65,mcrank:true},
+ mtb:{s:28.8,saddle:[-8.7,24.8],bb:[-5.0,9.8],cr:4.9,hand:[8.9,30],hw:8.4,pw:2.65,mcrank:true},
+ mama:{s:28.8,saddle:[-11.5,30.2],bb:[-2.84,8.22],cr:4.76,hand:[5.4,29.5],hw:7.2,pw:4.2,mcrank:true},
+ tri:{s:28.8,saddle:[-9.0,27.0],bb:[-1.0,7.5],cr:4.76,hand:[7.5,29.5],hw:7.2,pw:3.75,mcrank:true},
+ cross:{s:28.8,saddle:[-8.9,28.6],bb:[-2.9,8.4],cr:4.9,hand:[10.2,28.3],hw:7.7,pw:2.65,mcrank:true},
+ gentsuki:{s:28.8,moto:true,saddle:[-13.5,23.4],peg:[3.2,8.2],hand:[9.2,29.4],hw:7.6,pw:3.6},
+ nirin:{s:28.8,moto:true,saddle:[-11.5,24.9],peg:[-4.0,10.4],hand:[9.3,29.5],hw:9.0,pw:5.2}
+};
+function poseTorso(c,stT,lean,phi){
+  const B=RD.B,s=c.s;
+  for(const n in RD.rest){B[n].position.copy(RD.rest[n].p);B[n].quaternion.copy(RD.rest[n].q);}
+  RD.root.updateMatrixWorld(true);
+  RT.set(c.saddle[0]/s+.04*stT,c.saddle[1]/s+.045+.065*stT,Math.sin(phi)*.03*stT);
+  setRrPos(B.pelvis,RT);
+  rotRr(B.pelvis,-lean*.22);rotRr(B.spine_01,-lean*.22);rotRr(B.spine_02,-lean*.26);rotRr(B.spine_03,-lean*.2);
+  rotRr(B.neck_01,lean*.3);rotRr(B.Head,lean*.42);
+}
+function poseLimbs(c,phi){
+  const B=RD.B,s=c.s;
+  [["l",-1,0],["r",1,Math.PI]].forEach(([k,sg,ph])=>{
+    let ax,ay;
+    if(c.moto){ax=c.peg[0];ay=c.peg[1];}else{const a=phi+ph;ax=c.bb[0]+c.cr*Math.sin(a);ay=c.bb[1]+c.cr*Math.cos(a);}
+    RT.set(ax/s-.11,ay/s+.085,sg*c.pw/s);RV1.set(1,.15,sg*.18);
+    ik2(B["thigh_"+k],B["calf_"+k],B["foot_"+k],RT,RV1);
+    setRrQuat(B["foot_"+k],RD.fq[k]);
+    RT.set(c.hand[0]/s-.04,c.hand[1]/s,sg*c.hw/s);RV1.set(-.3,-.6,sg*.9);
+    ik2(B["upperarm_"+k],B["lowerarm_"+k],B["hand_"+k],RT,RV1);
+  });
+}
+function solveLean(c){
+  RD.inv.copy(RD.root.matrixWorld).invert();
+  const B=RD.B;let t=0,reach=0;
+  RD.root.scale.setScalar(c.s);player.updateMatrixWorld(true);RD.inv.copy(RD.root.matrixWorld).invert();
+  rrPos(B.upperarm_l,RA);rrPos(B.lowerarm_l,RB);rrPos(B.hand_l,RC);reach=RA.distanceTo(RB)+RB.distanceTo(RC);
+  for(t=0;t<1.35;t+=.03){poseTorso(c,0,t,0);rrPos(B.upperarm_l,RA);RT.set(c.hand[0]/c.s,c.hand[1]/c.s,-c.hw/c.s);if(RA.distanceTo(RT)<=reach*.9)break;}
+  return t;
+}
+function addRider(){
+  const c=RCFG[S.body]||RCFG.mama;RD.cfg=c;
+  player.add(RD.root);RD.root.scale.setScalar(c.s);player.updateMatrixWorld(true);
+  c.lean0=c.lean0??solveLean(c);
+  RD.helm[0].visible=!c.moto;RD.helm[1].visible=!!c.moto;
+  RD.cranks=[];
+  if(!c.moto&&!c.mcrank){const col="#3a3945";
+    [-1,1].forEach(sg=>{const arm=box(player,1,1.3,1.3,"#9aa3ad",0,0,0),ped=box(player,3.6,.9,2.4,col,0,0,0);RD.cranks.push({arm,ped,sg});});}
+}
+function updateRider(dt){
+  const c=RD.cfg;if(!c)return;
+  RD.stT+=((pl.stand?1:0)-RD.stT)*Math.min(1,dt*7);
+  RD.root.updateMatrixWorld(true);RD.inv.copy(RD.root.matrixWorld).invert();
+  const phi=c.moto?0:-spin*.42;
+  poseTorso(c,RD.stT,c.lean0*(1-.2*RD.stT),phi);poseLimbs(c,phi);
+  RD.cranks.forEach((k,i)=>{const a=phi+(i?Math.PI:0),px=c.bb[0]+c.cr*Math.sin(a),py=c.bb[1]+c.cr*Math.cos(a),z=k.sg*c.pw;
+    k.arm.position.set((c.bb[0]+px)/2,(c.bb[1]+py)/2,z*.9);k.arm.scale.x=c.cr;k.arm.rotation.z=Math.atan2(py-c.bb[1],px-c.bb[0]);
+    k.ped.position.set(px,py,z);});
+  const mc=player.userData.crank;if(mc&&c.mcrank){const d=mc.a0-phi;mc.c.rotation.z=mc.c0+d;mc.l.rotation.z=mc.l0-d;mc.r.rotation.z=mc.r0-d;}
+  const st=player.userData.steer;if(st)st.n.quaternion.copy(st.q0).multiply(RQ1.setFromAxisAngle(WY,clamp(-leanNow*.9,-.22,.22)));
+}
+{const rl=new THREE.GLTFLoader();let rTry=0;
+ const loadRider=()=>rl.load("models/rider.json",g=>{
+  const sc=g.scene;sc.rotation.y=Math.PI/2;RD.root.add(sc);RD.root.updateMatrixWorld(true);
+  sc.traverse(o=>{if(o.isBone)RD.B[o.name]=o;});
+  const C={skin:new THREE.Color("#e7b48c"),shirt:new THREE.Color("#ffb703"),pants:new THREE.Color("#3a3945"),shoe:new THREE.Color("#3a3f4a")};
+  // 体の色分け：骨の重みで4色（肌・シャツ・ズボン・くつ）をなめらかに混ぜる（境目がギザギザにならない）
+  const bcls=n=>/^(lowerarm|hand|index|middle|pinky|ring|thumb|neck|Head)/.test(n)?0:/^(upperarm|clavicle|spine_02|spine_03)/.test(n)?1:/^(thigh|calf)/.test(n)?2:/^(foot|ball)/.test(n)?3:-1;
+  sc.traverse(o=>{if(!o.isSkinnedMesh)return;o.frustumCulled=false;const nm=o.material.name||"";
+    if(/Hair/.test(nm)){o.material=new THREE.MeshLambertMaterial({color:"#2a2118",skinning:true});return;}
+    if(/Eyes/.test(nm)){o.material=new THREE.MeshLambertMaterial({map:o.material.map,skinning:true});return;}
+    const ge=o.geometry,P=ge.attributes.position,SI=ge.attributes.skinIndex,SW=ge.attributes.skinWeight,nms=o.skeleton.bones.map(b=>b.name),col=new Float32Array(P.count*3),cw=new Float32Array(P.count*4),CC=[C.skin,C.shirt,C.pants,C.shoe];
+    for(let i=0;i<P.count;i++){const y=P.getY(i),t=Math.min(1,Math.max(0,(y-.962)/.026)),a=[0,0,0,0];
+      for(let k=0;k<4;k++){const w=[SW.getX(i),SW.getY(i),SW.getZ(i),SW.getW(i)][k],c=bcls(nms[[SI.getX(i),SI.getY(i),SI.getZ(i),SI.getW(i)][k]]||"");if(w<=0)continue;if(c<0){a[2]+=w*(1-t);a[1]+=w*t;}else a[c]+=w;}
+      const sum=a[0]+a[1]+a[2]+a[3]||1;let r=0,g=0,b=0;for(let k=0;k<4;k++){const v=a[k]/sum;cw[i*4+k]=v;r+=CC[k].r*v;g+=CC[k].g*v;b+=CC[k].b*v;}col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b;}
+    ge.setAttribute("color",new THREE.BufferAttribute(col,3));o.userData.cw=cw;(RD.body=RD.body||[]).push(o);
+    o.material=new THREE.MeshPhongMaterial({vertexColors:true,skinning:true,shininess:14,specular:new THREE.Color("#2a2a2a")});});
+  const names=["pelvis","spine_01","spine_02","spine_03","neck_01","Head","thigh_l","calf_l","foot_l","thigh_r","calf_r","foot_r","upperarm_l","lowerarm_l","hand_l","upperarm_r","lowerarm_r","hand_r","clavicle_l","clavicle_r"];
+  names.forEach(n=>RD.rest[n]={p:RD.B[n].position.clone(),q:RD.B[n].quaternion.clone()});
+  RD.inv.identity();["l","r"].forEach(k=>{RD.fq[k]=rrQuat(RD.B["foot_"+k],new THREE.Quaternion());});
+  // 荷物バッグ・ヘルメット（骨に固定）
+  const attach=(mesh,bone,pos,scl)=>{const M=new THREE.Matrix4().compose(pos,new THREE.Quaternion(),scl);bone.updateWorldMatrix(true,false);
+    new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(M).decompose(mesh.position,mesh.quaternion,mesh.scale);bone.add(mesh);};
+  // 配達バッグ：四角い箱に、ふたの線と肩ひも
+  RD.bag=new THREE.Mesh(geoBox,new THREE.MeshLambertMaterial({color:"#d9482b"}));attach(RD.bag,RD.B.spine_03,new THREE.Vector3(-.27,1.2,0),new THREE.Vector3(.27,.36,.35));
+  const lid=new THREE.Mesh(geoBox,mat("#f4efe6"));attach(lid,RD.B.spine_03,new THREE.Vector3(-.27,1.34,0),new THREE.Vector3(.275,.03,.355));
+  const strapM=mat("#2b2a33");[-.11,.11].forEach(z=>{const st_=new THREE.Mesh(geoBox,strapM);attach(st_,RD.B.spine_03,new THREE.Vector3(-.13,1.33,z),new THREE.Vector3(.05,.16,.035));
+    const st2=new THREE.Mesh(geoBox,strapM);attach(st2,RD.B.spine_03,new THREE.Vector3(.02,1.33,z),new THREE.Vector3(.2,.035,.035));});
+  // くつ（つま先までおおう、丸いスニーカー）
+  {const sg=new THREE.SphereGeometry(1,14,10);sg.translate(0,.25,0);const sm=new THREE.MeshPhongMaterial({color:"#3a3f4a",shininess:20}),so=mat("#f2f2f2");const fp=new THREE.Vector3(),bp=new THREE.Vector3();
+   ["l","r"].forEach(k=>{RD.B["foot_"+k].getWorldPosition(fp);(RD.B["ball_"+k]||RD.B["foot_"+k]).getWorldPosition(bp);const d=bp.clone().sub(fp);d.y=0;const L=Math.max(.06,d.length());d.normalize();
+     const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),d),c=fp.clone().addScaledVector(d,L*.55);c.y=Math.max(.035,bp.y-.035);
+     const shoe=new THREE.Mesh(sg,sm),M=new THREE.Matrix4().compose(c,q,new THREE.Vector3(L*1.05+.05,.07,.058));const bone=RD.B["foot_"+k];bone.updateWorldMatrix(true,false);
+     new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(M).decompose(shoe.position,shoe.quaternion,shoe.scale);bone.add(shoe);
+     const sole=new THREE.Mesh(sg,so),M2=new THREE.Matrix4().compose(c.clone().add(new THREE.Vector3(0,-.012,0)),q,new THREE.Vector3(L*1.08+.055,.028,.062));
+     new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(M2).decompose(sole.position,sole.quaternion,sole.scale);bone.add(sole);});}
+  ["#2b2a33","#d9482b"].forEach((hc,i)=>{const hm=new THREE.Mesh(new THREE.SphereGeometry(1,14,10,0,Math.PI*2,0,Math.PI*(i?.7:.5)),new THREE.MeshLambertMaterial({color:hc}));
+    attach(hm,RD.B.Head,new THREE.Vector3(-.012,1.715,0),new THREE.Vector3(.125,.13,.112));RD.helm.push(hm);});
+  RD.ready=true;sig="";
+ },undefined,e=>{console.warn("rider load fail",e);if(++rTry<3)setTimeout(loadRider,1500*rTry);});
+ loadRider();}
+
+function bar(g,x1,y1,x2,y2,z,t,c){const L=Math.hypot(x2-x1,y2-y1),m=box(g,L,t,t,c,(x1+x2)/2,(y1+y2)/2,z);m.rotation.z=Math.atan2(y2-y1,x2-x1);return m;}
+function buildVehicle(){
+  const B=BODIES[S.body],b=bike();if(player.userData.bk)player.userData.bk.traverse(o=>{if(o.isMesh)o.geometry.dispose();});player.clear();wheels=[];legs=[];
+  buildModelVehicle(B,b);
+}
+// 3Dモデルの乗り物と、それに合わせた乗り手の姿勢（単位は乗り手の縮尺。1m = U/.52）
+function buildModelVehicle(B,b){
+  const k=U/.52,bk=makeBike(S.body,{tire:b.tire,flat:b.flat,racks:b.racks});bk.scale.setScalar(k);player.add(bk);player.userData={bk};
+  const nd={};bk.traverse(o=>nd[o.name]=o);
+  const cr=nd.Bicycle_Roadster_Crank,pL=nd.Bicycle_Roadster_PedalLeft,pR=nd.Bicycle_Roadster_PedalRight,sn=nd.Bicycle_Roadster_Steering;
+  if(cr&&pL&&pR){const v=pL.position;player.userData.crank={c:cr,l:pL,r:pR,c0:0,l0:0,r0:0,a0:Math.atan2(v.x,v.y)};}
+  if(sn)player.userData.steer={n:sn,q0:sn.quaternion.clone()};
+  bk.traverse(o=>{if(/^wheel/.test(o.name)){o.userData.ax="z";wheels.push(o);}});
+  if(RD.ready)addRider();else{ // 人のモデルを読みこむまでの仮の姿
+  const c=RCFG[S.body],hip=[c.saddle[0],c.saddle[1]+1.5],sh=[hip[0]+(c.hand[0]-hip[0])*.45,hip[1]+13],J=(a,q,z,t,col)=>bar(player,a[0],a[1],q[0],q[1],z,t,col),knee=[c.saddle[0]+11,20],foot=[c.moto?c.peg[0]:c.bb[0],8];
+  J(hip,sh,0,9,"#ffb703");const head=new THREE.Mesh(headGeo,mat("#f3c9a0"));head.position.set(sh[0]+3,sh[1]+6,0);player.add(head);
+  [-1,1].forEach(s=>{const z=s*4.5;J(sh,c.hand,z*1.25,2.6,"#ffb703");const l=new THREE.Group();bar(l,hip[0],hip[1],knee[0],knee[1],z,3.4,"#3a3945");bar(l,knee[0],knee[1],foot[0],foot[1],z,3,"#3a3945");player.add(l);legs.push(l);});}
+}
+const beamGeo=new THREE.CylinderGeometry(20,20,900,20,1,true),beamMat=new THREE.MeshBasicMaterial({color:"#ffd84d",transparent:true,opacity:.4,side:THREE.DoubleSide,depthWrite:false}),beamMatF=new THREE.MeshBasicMaterial({color:"#ff9d00",transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
+const beams=Array.from({length:14},()=>{const m=new THREE.Mesh(beamGeo,beamMat);m.visible=false;scene.add(m);return m;});
+const beamMatG=new THREE.MeshBasicMaterial({color:"#2fd06f",transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
+const lostVis=Array.from({length:3},()=>{const g=new THREE.Group(),bx=new THREE.Mesh(new THREE.BoxGeometry(6,3,4.5),new THREE.MeshLambertMaterial({color:"#b26be0",emissive:"#3a1460"}));bx.position.y=4;g.add(bx);
+  const bm=new THREE.Mesh(new THREE.CylinderGeometry(7,7,160,14,1,true),new THREE.MeshBasicMaterial({color:"#b26be0",transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));bm.position.y=80;g.add(bm);g.userData.bx=bx;g.visible=false;scene.add(g);return g;});
+const arrow=new THREE.Group();{const c=new THREE.Mesh(new THREE.ConeGeometry(5,14,10),new THREE.MeshBasicMaterial({color:"#ffd000"}));c.rotation.z=-Math.PI/2;c.scale.setScalar(.6);arrow.add(c);}scene.add(arrow);
+const rings=spots.map(p=>{const m=new THREE.Mesh(new THREE.RingGeometry(15,21,24),new THREE.MeshBasicMaterial({color:p.col,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x,gy(p.x,p.y)+1.5,p.y);scene.add(m);return m;});
+
+// ミニマップ用の町の絵（2mで1点）。画面には自分のまわり 216m×162m を出す
+const miniBase=document.createElement("canvas");miniBase.width=Math.ceil(COLS/2);miniBase.height=Math.ceil(ROWS/2);
+{const c=miniBase.getContext("2d"),im=c.createImageData(miniBase.width,miniBase.height),C=["#a99c8c","#6d717c","#8b8479","#c9b48c","#c6b9a8","#8fc275","#5d9fd3","#b9b4a8","#e6e1d5","#7fae62"].map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)));
+ for(let j=0;j<miniBase.height;j++)for(let i=0;i<miniBase.width;i++){const v=GRID[Math.min(ROWS-1,j*2)*COLS+Math.min(COLS-1,i*2)],q=(j*miniBase.width+i)*4,cc=C[v];im.data[q]=cc[0];im.data[q+1]=cc[1];im.data[q+2]=cc[2];im.data[q+3]=255;}
+ c.putImageData(im,0,0);}
+const PSM=new THREE.Matrix4(),FRU=new THREE.Frustum();
+const CARC=new THREE.Color();
+let camA=pl.a,camD=72,spin=0,leanNow=0,prevT=performance.now();
+function draw(now){
+  WATER.t.value=now/1000;SKY.u.t.value=now/1000;SKY.g.position.copy(cam.position);SIGV.tick();if(typeof P4!=="undefined")P4.draw(now/1000);
+  const dt=Math.min(.05,Math.max(0,(now-prevT)/1000));prevT=now;
+  const b=bike(),s=S.body+b.tire+b.flat+Object.keys(b.racks).sort().join();if(s!==sig){sig=s;buildVehicle();}
+  const g=grad(pl.x,pl.y),up=g.x*Math.cos(pl.a)+g.y*Math.sin(pl.a),py=gy(pl.x,pl.y);
+  if(!paused){spin-=pl.v*dt/5;
+    const st=clamp(joy.x+((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),-1,1);
+    leanNow+=(st*clamp(pl.v/200,0,1)*(pl.drifting?.5:.25)+(pl.stand?Math.sin(spin*.7)*.16:0)-leanNow)*Math.min(1,dt*8);}
+  player.position.set(pl.x,py+.075*U,pl.y);player.rotation.set(S.body==="tri"?0:leanNow,-pl.a-(pl.drifting?Math.sign(pl.turned)*.3:0),Math.atan(up*HS));
+  wheels.forEach(w=>w.rotation[w.userData.ax||"z"]=spin);
+  legs.forEach((l,i)=>l.position.y=BODIES[S.body].moto?0:Math.sin(spin*.7+i*Math.PI)*1.6);
+  if(RD.ready)updateRider(dt);
+  ghostDraw(dt);
+  people.forEach((p,i)=>{GE.set(0,-Math.atan2(p.dy,p.dx),0);GM.compose(GV.set(p.x,gy(p.x,p.y)+(p.sp&&!paused?Math.abs(Math.sin(now/130+i))*1.5:0),p.y),GQ.setFromEuler(GE),GS.set(.82,.82,.82));
+    pBody.setMatrixAt(i,TM.multiplyMatrices(GM,PL.body));pHead.setMatrixAt(i,TM.multiplyMatrices(GM,PL.head));pLeg.setMatrixAt(i*2,TM.multiplyMatrices(GM,PL.l1));pLeg.setMatrixAt(i*2+1,TM.multiplyMatrices(GM,PL.l2));});
+  for(const n in CARMS)CARMS[n].parts.forEach(p=>p.im.count=0);
+  cars.forEach((c,i)=>{const ang=c.ang,cg=grad(c.x,c.y);GE.set(0,-ang,Math.atan((cg.x*Math.cos(ang)+cg.y*Math.sin(ang))*HS));GM.compose(GV.set(c.x,gy(c.x,c.y),c.y),GQ.setFromEuler(GE),GS.set(1,1,1));
+    const CM=CARMS[c.m];
+    if(CM){[cBody,cCab,cGlass].forEach(m=>m.setMatrixAt(i,ZERO));CL.w.forEach((w,k)=>cWheel.setMatrixAt(i*4+k,ZERO));
+      if(Math.hypot(c.x-cam.position.x,c.y-cam.position.z)<FAR*.6){SPH.center.set(c.x,gy(c.x,c.y)+10,c.y);SPH.radius=45;if(FRU.intersectsSphere(SPH)){const k=CM.parts[0].im.count;const fd=c.odo;CM.parts.forEach(p=>{if(p.wheel){TM.multiplyMatrices(GM,p.L0).multiply(WT.makeTranslation(p.ctr.x,p.ctr.y,p.ctr.z)).multiply(WRX.makeRotationZ(-fd/p.R)).multiply(WT.makeTranslation(-p.ctr.x,-p.ctr.y,-p.ctr.z)).multiply(p.Mw);}else TM.multiplyMatrices(GM,p.L);p.im.setMatrixAt(k,TM);if(p.paint)p.im.setColorAt(k,CARC.set(c.pc||"#eeeeee"));p.im.count=k+1;});}}return;}
+    cBody.setMatrixAt(i,TM.multiplyMatrices(GM,CL.body));cCab.setMatrixAt(i,TM.multiplyMatrices(GM,CL.cab));cGlass.setMatrixAt(i,TM.multiplyMatrices(GM,CL.glass));CL.w.forEach((w,k)=>cWheel.setMatrixAt(i*4+k,TM.multiplyMatrices(GM,w)));});
+  [pBody,pHead,pLeg,cBody,cCab,cGlass,cWheel].forEach(m=>m.instanceMatrix.needsUpdate=true);
+  if(WK.ready)wkDraw(now);
+  for(const n in CARMS)CARMS[n].parts.forEach(p=>{p.im.instanceMatrix.needsUpdate=true;if(p.paint)p.im.instanceColor.needsUpdate=true;});
+  const t=target(),tl=targets();arrow.visible=!!t;
+  beams.forEach((bm,i)=>{const q=tl[i];bm.visible=!!q;if(q){const fl=q.j.kind==="flyer";bm.material=fl?beamMatF:q.j.kind==="lost"?beamMatG:beamMat;bm.scale.set(fl?.6:1,fl?.5:1,fl?.6:1);bm.position.set(q.p.x,gy(q.p.x,q.p.y)+(fl?225:450),q.p.y);}});
+  lostVis.forEach((g,i)=>{const o=LOST[i];g.visible=!!o;if(o){g.position.set(o.x,gy(o.x,o.y),o.y);g.userData.bx.rotation.y=now/600;g.userData.bx.position.y=4+Math.sin(now/300)*1.2;}});
+  if(t){const a=Math.atan2(t.y-pl.y,t.x-pl.x);arrow.position.set(pl.x+Math.cos(a)*8,py+37+Math.sin(now/200)*1.5,pl.y+Math.sin(a)*8);arrow.rotation.y=-a;}
+  // 追従カメラ（建物にめり込まないよう、近づいて上から見る）
+  camA+=Math.atan2(Math.sin(pl.a-camA),Math.cos(pl.a-camA))*Math.min(1,dt*5);
+  let free=20;while(free<72){const x=pl.x-Math.cos(camA)*(free+8),y=pl.y-Math.sin(camA)*(free+8),v=tile(x,y);if(v===0)break;free+=4;}
+  camD+=(free-camD)*Math.min(1,dt*(free<camD?14:3));
+  const cxp=pl.x-Math.cos(camA)*camD,cyp=pl.y-Math.sin(camA)*camD;
+  cam.position.set(cxp,Math.max(py+44,gy(cxp,cyp)+34)+(72-camD)*.6,cyp);
+  const ax=pl.x+Math.cos(camA)*60,ay=pl.y+Math.sin(camA)*60;cam.lookAt(ax,py+18+(gy(ax,ay)-py)*.3,ay);if(typeof P2!=="undefined")P2.photoCam(cam);
+  if(fixing>0)player.rotation.x=.5;
+  labels.forEach(l=>{const k=clamp(cam.position.distanceTo(l.position)/320,.3,1);l.scale.set(48*k,12*k,1);});
+  cam.updateMatrixWorld();PSM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FRU.setFromProjectionMatrix(PSM);
+  updateTown(FRU);updateProps(FRU);
+  renderer.render(scene,cam);
+  // ミニマップ
+  const m=$("mm").getContext("2d"),k=144/216,vx=pl.x/T,vy=pl.y/T;m.fillStyle="#c7c2b4";m.fillRect(0,0,144,108);m.imageSmoothingEnabled=false;
+  m.drawImage(miniBase,(vx-108)/2,(vy-81)/2,108,81,0,0,144,108);
+  const dot=(p,f,r)=>{const x=clamp((p.x/T-vx)*k+72,r,144-r),y=clamp((p.y/T-vy)*k+54,r,108-r);m.fillStyle=f;m.fillRect(x-r,y-r,r*2,r*2);};
+  spots.forEach(p=>{const x=(p.x/T-vx)*k+72,y=(p.y/T-vy)*k+54;if(x>2&&x<142&&y>2&&y<106){m.fillStyle=p.col;m.fillRect(x-2.5,y-2.5,5,5);}});LOST.forEach(o=>dot(o,"#9b4dff",3+(Math.floor(now/300)%2)));if(typeof P4!=="undefined")P4.miniDraw(dot,now);if(BT&&BT.op)dot(BT.op,"#2f7de1",4);tl.forEach(({p,j})=>dot(p,j.kind==="flyer"?"#ff9d00":j.kind==="lost"?"#1faa59":"#ff2d1f",(j.kind==="flyer"?3:4)+(Math.floor(now/300)%2)));
+  m.save();m.translate(72,54);m.rotate(pl.a);m.fillStyle="#ffe100";m.strokeStyle="#2b2a33";m.beginPath();m.moveTo(7,0);m.lineTo(-5,-5);m.lineTo(-5,5);m.closePath();m.fill();m.stroke();m.restore();
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;
+  if(BT)btTick(dt);
+  if(!paused){
+    if(fixing>0){pl.v=0;fixing-=dt;if(fixing<=0){fixing=0;const b=bike();b.flat=false;b.dur=Math.max(b.dur,30);S.kits--;save();say("修理完了！");}carried().forEach(j=>j.time+=dt);}
+    else update(dt);
+  }
+  draw(now);ui();requestAnimationFrame(loop);
+}
+setInterval(()=>{if(!paused)save();},5000);
+setInterval(()=>{if(BT)btTick(0);},250);
+show("menu");requestAnimationFrame(loop);
+</script>
+<script src="p2.js"></script>
+<script src="p3.js"></script>
+<script src="p4.js"></script>
+</body>
+</html>
