@@ -1005,7 +1005,7 @@ function waterMat(){const m=new THREE.MeshPhongMaterial({color:"#4f8fbf",specula
  // 地面の質感（車道のアスファルト・歩道の板石・駐車場のコンクリート）。画像は世界の座標でくり返し貼る
  const TL=new THREE.TextureLoader(),gtex=(f,c)=>{const t=TL.load("models/"+f);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;};
  // 芝生の質感はその場で描く（緑のまだら模様）
- const grassTex=canvasTex(256,256,c=>{c.fillStyle="#6c9150";c.fillRect(0,0,256,256);for(let n=0;n<2600;n++){const v=Math.random();c.fillStyle=v<.5?"rgba(48,84,36,.38)":v<.85?"rgba(138,166,92,.34)":"rgba(104,86,58,.32)";const x=Math.random()*256,y=Math.random()*256;c.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5);}});
+ const grassTex=canvasTex(256,256,c=>{c.fillStyle="#5d7844";c.fillRect(0,0,256,256);for(let n=0;n<2600;n++){const v=Math.random();c.fillStyle=v<.5?"rgba(42,68,31,.40)":v<.85?"rgba(126,144,84,.32)":"rgba(98,84,58,.34)";const x=Math.random()*256,y=Math.random()*256;c.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5);}});
  grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
  const GTEX={asph:[gtex("tex_asph.jpg"),6,"#c9cbd2"],side:[gtex("tex_side.jpg"),2.4,"#d3cfc8"],grav:[gtex("tex_conc.jpg"),4,"#c9c1b0"],park:[grassTex,5,"#ffffff"],void:[grassTex,7,"#d6d8c6"]};
  for(const [k,[col,dy,po]] of Object.entries(LAYER)){const d=WD.ground[k];if(!d||!d.nt)continue;
@@ -1053,11 +1053,11 @@ function waterMat(){const m=new THREE.MeshPhongMaterial({color:"#4f8fbf",specula
 const SIGV=(()=>{const o=new THREE.Object3D(),M=new THREE.Matrix4(),L=new THREE.Matrix4(),nH=TF.heads.length,nP=TF.peds.length,grey=nearFade(new THREE.MeshLambertMaterial({color:"#8d939b"})),dark=nearFade(new THREE.MeshLambertMaterial({color:"#41464e"}));
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.12,1,8),grey,nH+nP),arm=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.11,1),grey,nH),
     box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.22,.42,.26),dark,nH),pbox=new THREE.InstancedMesh(new THREE.BoxGeometry(.36,.7,.22),dark,nP),
-    lamp=new THREE.InstancedMesh(new THREE.CircleGeometry(.145,16),new THREE.MeshBasicMaterial(),nH*3),
+    lamp=new THREE.InstancedMesh(new THREE.CircleGeometry(.145,16),nearFade(new THREE.MeshBasicMaterial()),nH*3),
     icon=(walk,col)=>canvasTex(64,64,c=>{c.fillStyle="#3a3a3a";c.fillRect(0,0,64,64);c.fillStyle="#fff";c.beginPath();c.arc(32,13,7,0,7);c.fill();c.lineCap="round";c.lineWidth=9;c.strokeStyle="#fff";
       c.beginPath();if(walk){c.moveTo(32,24);c.lineTo(29,40);c.moveTo(29,40);c.lineTo(18,57);c.moveTo(29,40);c.lineTo(42,56);c.moveTo(31,27);c.lineTo(17,36);c.moveTo(31,27);c.lineTo(45,35);}
       else{c.moveTo(32,24);c.lineTo(32,40);c.moveTo(28,40);c.lineTo(27,58);c.moveTo(36,40);c.lineTo(37,58);c.moveTo(29,27);c.lineTo(24,44);c.moveTo(35,27);c.lineTo(40,44);}c.stroke();}),
-    pr=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:icon(false)}),nP),pg=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:icon(true)}),nP);
+    pr=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),nearFade(new THREE.MeshBasicMaterial({map:icon(false)})),nP),pg=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.26),nearFade(new THREE.MeshBasicMaterial({map:icon(true)})),nP);
   const put=(im,i,x,y,z,r,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,r,0);o.scale.set(sx,sy,sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);};
   TF.heads.forEach(([ci,g,px,pz,hx,hz,r],i)=>{const X=px*U,Z=pz*U,Y=gy(X,Z),HX=hx*U,HZ=hz*U,dx=HX-X,dz=HZ-Z,l=Math.hypot(dx,dz);
     put(pole,i,X,Y+2.85*U,Z,0,U,5.7*U,U);put(arm,i,(X+HX)/2,Y+5.45*U,(Z+HZ)/2,Math.atan2(dx,dz),U,U,Math.max(.2,l));
