@@ -767,25 +767,20 @@ function npcTick(dt){const n=BT.npc;if(!BT.t0||n.fin){BT.op={x:n.x,y:n.y,a:n.a,v
     while(mv>0&&n.pi<n.path.length){const [px,py]=n.path[n.pi],dx=px-n.x,dy=py-n.y,d=Math.hypot(dx,dy);if(d>.01)n.ta=Math.atan2(dy,dx);if(d<=mv){n.x=px;n.y=py;mv-=d;n.pi++;}else{n.x+=dx/d*mv;n.y+=dy/d*mv;mv=0;}}
     if(n.pi>=n.path.length){n.path=null;n.wait=1.5;if(n.stage===0)n.stage=1;else{n.stage=0;n.idx++;n.done++;BT.oppDone=n.done;if(n.done>=BT_GOAL){n.fin=true;BT.oppFin=Date.now()-BT.t0;}}}}
   n.a+=Math.atan2(Math.sin(n.ta-n.a),Math.cos(n.ta-n.a))*Math.min(1,dt*6);BT.op={x:n.x,y:n.y,a:n.a,v:n.v,b:"mama"};}
-// 相手の姿（人型＋簡単な自転車。ぶつからない）
+// 相手の姿（人型＋クロスバイク。ぶつからない）。乗り方・にぎり方の計算は自分の乗り手と同じ
 let ghost=null;
-function ghostMake(cl){const g={root:new THREE.Group(),ph:0,x:0,y:0,a:0},gm=c=>new THREE.MeshLambertMaterial({color:c});
-  const fm=gm(cl?cl[2]:"#2fb5e8"),tm=gm("#25242b"),bk=new THREE.Group();
-  [.52,-.52].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(.33,.035,8,20),tm);w.rotation.y=Math.PI/2;w.position.set(0,.36,z);bk.add(w);});
-  const bar=(a,b,t)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),m=new THREE.Mesh(new THREE.CylinderGeometry(t,t,A.distanceTo(B),6),fm);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());bk.add(m);};
-  bar([0,.36,.52],[0,1.0,.38],.025);bar([0,.36,-.52],[0,.28,.02],.025);bar([0,.28,.02],[0,.92,-.16],.028);bar([0,.92,-.16],[0,.86,.36],.025);bar([0,.28,.02],[0,.86,.36],.028);bar([-.25,1.02,.4],[.25,1.02,.4],.018);
-  const sd=new THREE.Mesh(new THREE.BoxGeometry(.13,.05,.26),tm);sd.position.set(0,.94,-.16);bk.add(sd);
-  g.root.add(bk);g.root.scale.setScalar(U);
+function ghostMake(cl){const g={root:new THREE.Group(),ph:0,x:0,y:0,a:0},gm=c=>new THREE.MeshLambertMaterial({color:c}),inr=new THREE.Group();
+  const bk=makeBike("cross",{tire:"normal",racks:{},col:cl?cl[2]:"#2fb5e8"}),nd={};bk.traverse(o=>nd[o.name]=o);inr.rotation.y=-Math.PI/2;inr.add(bk);g.root.add(inr);g.root.scale.setScalar(U);
+  g.wh=[nd.wheelR,nd.wheelF];g.cr=[nd.Bicycle_Roadster_Crank,nd.Bicycle_Roadster_PedalLeft,nd.Bicycle_Roadster_PedalRight];
   if(WK.ready){const T=WK.T[0],w=wkClone(T);const m=wkMat(cl?cl[0]:"#2f7de1","#2b2a33","#e7b48c","#f2f2f2",1);w.root.traverse(o=>{if(o.isSkinnedMesh){o.material=o.userData.k==="body"?m:WK.eyeMat;o.frustumCulled=false;}});
-    const hm=new THREE.Mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.55),gm(cl?cl[1]:"#2f7de1"));hm.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0,1.66,0),new THREE.Quaternion(),new THREE.Vector3(.125,.13,.125)).premultiply(T.headInv));w.bones.Head.add(hm);
-    w.root.position.set(0,-.04,-.14);w.root.rotation.y=T.f<0?Math.PI:0;g.root.add(w.root);g.w=w;g.T=T;}
+    const hm=new THREE.Mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.55),gm(cl?cl[1]:"#2f7de1"));hm.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0,1.715,-.012*T.f),new THREE.Quaternion(),new THREE.Vector3(.114,.13,.127)).premultiply(T.headInv));w.bones.Head.add(hm);
+    const rr=new THREE.Group();rr.add(w.root);w.root.rotation.y=T.f*Math.PI/2;inr.add(rr);g.root.updateMatrixWorld(true);
+    const o={B:w.bones,root:rr,inv:new THREE.Matrix4().copy(rr.matrixWorld).invert(),rest:{},hq:{},fq:{}},c=g.c={...RCFG.cross,W:null,Q:null,px:nd.Bicycle_Roadster_Steering.position.x};
+    WAN.concat("clavicle_l","clavicle_r").forEach(n=>o.rest[n]={p:w.bones[n].position.clone(),q:w.bones[n].quaternion.clone()});
+    asRider(o,()=>{RQS.identity();["l","r"].forEach(k=>{RD.fq[k]=rrQuat(RD.B["foot_"+k],new THREE.Quaternion());});curlHands();gripSolve(c,GRIP.cross);c.lean=solveLean(c,0);});g.o=o;}
   scene.add(g.root);return g;}
-function ghostPose(w,T,ph){const f=T.f,R=T.rest,D={},sw=a=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-f*a);
-  D.pelvis=new THREE.Quaternion();D.spine_01=sw(-.2);D.spine_02=sw(-.4);D.spine_03=sw(-.5);D.neck_01=sw(-.25);D.Head=sw(-.1);
-  [["l",0],["r",Math.PI]].forEach(([k,o])=>{const s=Math.sin(ph+o),c=Math.cos(ph+o),th=1.1+.35*s,kn=1.2+.45*c;
-    D["thigh_"+k]=sw(th);D["calf_"+k]=sw(th-kn);D["foot_"+k]=sw(.15);D["upperarm_"+k]=sw(1.0).multiply(T.down[k]);D["lowerarm_"+k]=sw(1.2).multiply(T.down[k]);D["hand_"+k]=D["lowerarm_"+k];});
-  for(const n of WAN){const r=R[n],b=w.bones[n],da=r.anc?D[r.anc]:null;WQ3.copy(r.PwI);if(da)WQ3.multiply(WQ2.copy(da).invert());b.quaternion.copy(WQ3.multiply(D[n]).multiply(r.Qw));}
-  w.bones.pelvis.position.copy(R.pelvis.p0);}
+function ghostPose(g){const a=-g.ph;g.cr[0].rotation.z=a;g.cr[1].rotation.z=g.cr[2].rotation.z=-a;g.wh.forEach(w=>w.rotation.z=-g.dist/.342);
+  if(g.o)asRider(g.o,()=>{RQS.identity();RD.root.updateWorldMatrix(true,true);RD.inv.copy(RD.root.matrixWorld).invert();poseTorso(g.c,0,g.c.lean,0);poseLimbs(g.c,g.ph);});}
 function ghostDraw(dt){const op=BT&&BT.op;if(!op){if(ghost){ghost.root.visible=false;if(ghost.tag)ghost.tag.visible=false;}return;}
   const lk=BT.rival||BT.look,ck=lk?lk.id:"";if(ghost&&ghost.ck!==ck){scene.remove(ghost.root);if(ghost.tag){scene.remove(ghost.tag);labels.splice(labels.indexOf(ghost.tag),1);}ghost=null;}
   if(!ghost){ghost=ghostMake(lk&&lk.col);ghost.ck=ck;}const g=ghost,nm=lk?lk.n:BT.npc?"NPC":(op.n||"相手");g.root.visible=true;
@@ -793,9 +788,9 @@ function ghostDraw(dt){const op=BT&&BT.op;if(!op){if(ghost){ghost.root.visible=f
   {const cd=Math.hypot(g.x-cam.position.x,g.y-cam.position.z);g.tag.visible=cd>7.5*U;g.root.visible=cd>2.6*U;}   // カメラのすぐ前では、名札や相手で画面をふさがない
   if(BT!==g.bt){g.bt=BT;g.x=op.x;g.y=op.y;g.a=op.a;}
   if(Math.hypot(op.x-g.x,op.y-g.y)>30*U){g.x=op.x;g.y=op.y;}
-  const k=Math.min(1,dt*8);g.x+=(op.x-g.x)*k;g.y+=(op.y-g.y)*k;g.a+=Math.atan2(Math.sin(op.a-g.a),Math.cos(op.a-g.a))*k;g.ph+=op.v*dt/(U*.9);
+  const k=Math.min(1,dt*8);g.x+=(op.x-g.x)*k;g.y+=(op.y-g.y)*k;g.a+=Math.atan2(Math.sin(op.a-g.a),Math.cos(op.a-g.a))*k;g.ph+=op.v*dt/(U*.9);g.dist=(g.dist||0)+op.v*dt/U;
   const y=gy(g.x,g.y);g.root.position.set(g.x,y,g.y);g.root.rotation.y=Math.atan2(Math.cos(g.a),Math.sin(g.a));g.tag.position.set(g.x,y+2.5*U,g.y);
-  if(g.w)ghostPose(g.w,g.T,g.ph);}
+  if(g.root.visible)ghostPose(g);}
 /* ---------- 画面 ---------- */
 let view="";
 function open(html){paused=true;$("panel").innerHTML=html;$("modal").style.display="flex";$("panel").scrollTop=0;braking=false;for(const k in keys)keys[k]=false;}
@@ -1264,6 +1259,7 @@ function rrPos(b,o){b.getWorldPosition(o);return o.applyMatrix4(RD.inv);}
 function rrQuat(b,o){b.updateWorldMatrix(true,false);RM.copy(RD.inv).multiply(b.matrixWorld);RM.decompose(RS,o,RS2);return o;}
 function setRrQuat(b,q){rrQuat(b.parent,RQ3);b.quaternion.copy(RQ3).invert().multiply(q);b.updateMatrixWorld(true);}
 function rotRr(b,ang){rrQuat(b,RQ1);RQ2.setFromAxisAngle(RZ,ang).multiply(RQ1);setRrQuat(b,RQ2);}
+function yawRr(b,ang){rrQuat(b,RQ1);RQ2.setFromAxisAngle(WY,ang).multiply(RQ1);setRrQuat(b,RQ2);}
 function setRrPos(b,p){b.parent.updateWorldMatrix(true,false);RM.copy(RD.inv).multiply(b.parent.matrixWorld).invert();b.position.copy(p).applyMatrix4(RM);b.updateMatrixWorld(true);}
 function ik2(U,L,E,T,pole){
   rrPos(U,RA);rrPos(L,RB);rrPos(E,RC);
@@ -1280,7 +1276,7 @@ function ik2(U,L,E,T,pole){
 }
 // 乗り物ごとの寸法（単位は乗り手の縮尺。s は1mあたりの長さ）
 const RCFG={
- road:{s:28.8,saddle:[-8.9,29.3],bb:[-2.9,8.4],cr:4.9,hand:[11.8,25.1],hw:5.8,pw:2.65,mcrank:true},
+ road:{tw:[.46,.17,.15,.12],s:28.8,saddle:[-8.9,29.3],bb:[-2.9,8.4],cr:4.9,hand:[11.1,26.4],hw:5.8,pw:2.65,mcrank:true},
  mtb:{s:28.8,saddle:[-8.7,24.8],bb:[-5.0,9.8],cr:4.9,hand:[8.9,30],hw:8.4,pw:2.65,mcrank:true},
  mama:{s:28.8,saddle:[-11.5,30.2],bb:[-2.84,8.22],cr:4.76,hand:[5.4,29.5],hw:7.2,pw:4.2,mcrank:true},
  tri:{s:28.8,saddle:[-9.0,27.0],bb:[-1.0,7.5],cr:4.76,hand:[7.5,29.5],hw:7.2,pw:3.75,mcrank:true},
@@ -1288,13 +1284,40 @@ const RCFG={
  gentsuki:{s:28.8,moto:true,saddle:[-13.5,23.4],peg:[3.2,8.2],hand:[9.2,29.4],hw:7.6,pw:3.6},
  nirin:{s:28.8,moto:true,saddle:[-11.5,24.9],peg:[-4.0,10.4],hand:[9.3,29.5],hw:9.0,pw:5.2}
 };
-function poseTorso(c,stT,lean,phi){
+// にぎり：g=にぎる所の中心[前後,高さ,左右]（m）、yaw=手先を外へ開く角度、pit=手先を下げる角度、rol=手のひらを内へ向ける角度、k=にぎる所が人さし指側へ寄るぶん
+const GRIP={
+ road:{g:[.427,.937,.2],yaw:.04,pit:.02,rol:1.0,k:.022,f:.088,n:.030},
+ mtb:{g:[.278,1.043,.298],yaw:.10,pit:.30,rol:.06},
+ mama:{g:[.186,1.022,.240],yaw:.42,pit:.42,rol:.22},
+ tri:{g:[.2585,1.022,.240],yaw:.42,pit:.38,rol:.22},
+ cross:{g:[.328,.983,.278],yaw:.06,pit:.38,rol:.06},
+ gentsuki:{g:[.318,1.02,.262],yaw:.08,pit:.22,rol:.04},
+ nirin:{g:[.316,1.024,.308],yaw:.12,pit:.22,rol:.06}};
+function gripSolve(c,p){ // 左右の手首の位置と手の向き（乗り手の座標、m）
+  const F=new THREE.Vector3(),M=new THREE.Vector3(),Up=new THREE.Vector3(),K=new THREE.Vector3(),N=new THREE.Vector3();c.W={};c.Q={};
+  [["l",-1],["r",1]].forEach(([k,sg])=>{const cp=Math.cos(p.pit);
+    F.set(Math.cos(p.yaw)*cp,-Math.sin(p.pit),sg*Math.sin(p.yaw)*cp);M.set(Math.sin(p.yaw),0,-sg*Math.cos(p.yaw));Up.crossVectors(F,M).multiplyScalar(sg);
+    K.copy(M).multiplyScalar(Math.cos(p.rol)).addScaledVector(Up,Math.sin(p.rol));N.copy(Up).multiplyScalar(-Math.cos(p.rol)).addScaledVector(M,Math.sin(p.rol));
+    c.W[k]=new THREE.Vector3(p.g[0],p.g[1],sg*p.g[2]).addScaledVector(F,-(p.f??.100)).addScaledVector(N,-(p.n??.034)).addScaledVector(K,-(p.k||0));
+    const Rt=new THREE.Matrix4().makeBasis(K,F,N),Rr=new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,sg),new THREE.Vector3(0,-1,0)).transpose();
+    c.Q[k]=new THREE.Quaternion().setFromRotationMatrix(Rt.multiply(Rr)).multiply(RD.hq[k]);});}
+// 指を曲げて、ハンドルをにぎった形にしておく（[付け根,第2関節,第1関節]の角度）
+function curlHands(){RD.hq={};[["l",-1],["r",1]].forEach(([k,sg])=>{RD.hq[k]=rrQuat(RD.B["hand_"+k],new THREE.Quaternion());
+  const cv={index:[.95,1.10,.80],middle:[1.03,1.13,.87],ring:[1.06,1.15,.87],pinky:[1.10,1.15,.85],thumb:[.05,-.25,-.55]};
+  for(const f in cv)cv[f].forEach((a,i)=>{const b=RD.B[f+"_0"+(i+1)+"_"+k];if(!b)return;rrQuat(b,RQ1);RQ2.setFromAxisAngle(WX,sg*a).multiply(RQ1);setRrQuat(b,RQ2);});});}
+// 乗り手の計算を、ほかの人（対戦相手）の骨に対して行う
+function asRider(o,fn){const sv={B:RD.B,rest:RD.rest,root:RD.root,inv:RD.inv,hq:RD.hq,fq:RD.fq};Object.assign(RD,o);try{fn();}finally{for(const k in sv)o[k]=RD[k];Object.assign(RD,sv);}}
+const steerA=()=>clamp(-leanNow*.9,-.22,.22),RQS=new THREE.Quaternion(),RQT=new THREE.Quaternion(),RW=new THREE.Vector3(),RY=new THREE.Vector3(0,1,0);
+const gripW=(c,k)=>{RW.copy(c.W[k]);RW.x-=c.px;RW.applyQuaternion(RQS);RW.x+=c.px;return RW;};
+const armFar=c=>{let m=0;for(const k of ["l","r"]){rrPos(RD.B["upperarm_"+k],RA);m=Math.max(m,RA.distanceTo(gripW(c,k)));}return m;};
+function poseTorso(c,stT,lean,phi,yw){
   const B=RD.B,s=c.s;
   for(const n in RD.rest){B[n].position.copy(RD.rest[n].p);B[n].quaternion.copy(RD.rest[n].q);}
   RD.root.updateMatrixWorld(true);
   RT.set(c.saddle[0]/s+.04*stT,c.saddle[1]/s+.045+.065*stT,Math.sin(phi)*.03*stT);
   setRrPos(B.pelvis,RT);
-  rotRr(B.pelvis,-lean*.22);rotRr(B.spine_01,-lean*.22);rotRr(B.spine_02,-lean*.26);rotRr(B.spine_03,-lean*.2);
+  const w=c.tw||[.22,.22,.26,.2];rotRr(B.pelvis,-lean*w[0]);rotRr(B.spine_01,-lean*w[1]);rotRr(B.spine_02,-lean*w[2]);rotRr(B.spine_03,-lean*w[3]);
+  if(yw){yawRr(B.spine_01,yw*.35);yawRr(B.spine_03,yw*.45);yawRr(B.neck_01,-yw*.5);} // ハンドルを切った方へ、肩もついていく
   rotRr(B.neck_01,lean*.3);rotRr(B.Head,lean*.42);
 }
 function poseLimbs(c,phi){
@@ -1305,22 +1328,26 @@ function poseLimbs(c,phi){
     RT.set(ax/s-.11,ay/s+.085,sg*c.pw/s);RV1.set(1,.15,sg*.18);
     ik2(B["thigh_"+k],B["calf_"+k],B["foot_"+k],RT,RV1);
     setRrQuat(B["foot_"+k],RD.fq[k]);
-    RT.set(c.hand[0]/s-.04,c.hand[1]/s,sg*c.hw/s);RV1.set(-.3,-.6,sg*.9);
-    ik2(B["upperarm_"+k],B["lowerarm_"+k],B["hand_"+k],RT,RV1);
+    // 手首をにぎりの位置へ。ハンドルを切ったぶんだけ、手もハンドルの軸のまわりを回る
+    RT.copy(gripW(c,k));RV1.set(-.3,-.6,sg*.9);
+    const la=B["lowerarm_"+k],hd=B["hand_"+k];ik2(B["upperarm_"+k],la,hd,RT,RV1);
+    // 手首だけがねじれないよう、前腕もいっしょにひねる
+    RQT.copy(RQS).multiply(c.Q[k]);rrPos(la,RA);rrPos(hd,RB);RDv.subVectors(RB,RA).normalize();rrQuat(hd,RQ1);RQ2.copy(RQT).multiply(RQ1.invert());
+    let tw=2*Math.atan2(RQ2.x*RDv.x+RQ2.y*RDv.y+RQ2.z*RDv.z,RQ2.w);if(tw>Math.PI)tw-=2*Math.PI;if(tw<-Math.PI)tw+=2*Math.PI;
+    rrQuat(la,RQ1);RQ2.setFromAxisAngle(RDv,tw*.6).multiply(RQ1);setRrQuat(la,RQ2);setRrQuat(hd,RQT);
   });
 }
-function solveLean(c){
+function solveLean(c,st){
   RD.inv.copy(RD.root.matrixWorld).invert();
   const B=RD.B;let t=0,reach=0;
-  RD.root.scale.setScalar(c.s);player.updateMatrixWorld(true);RD.inv.copy(RD.root.matrixWorld).invert();
-  rrPos(B.upperarm_l,RA);rrPos(B.lowerarm_l,RB);rrPos(B.hand_l,RC);reach=RA.distanceTo(RB)+RB.distanceTo(RC);
-  for(t=0;t<1.35;t+=.03){poseTorso(c,0,t,0);rrPos(B.upperarm_l,RA);RT.set(c.hand[0]/c.s,c.hand[1]/c.s,-c.hw/c.s);if(RA.distanceTo(RT)<=reach*.9)break;}
+  rrPos(B.upperarm_l,RA);rrPos(B.lowerarm_l,RB);rrPos(B.hand_l,RC);reach=c.reach=RA.distanceTo(RB)+RB.distanceTo(RC);
+  for(t=0;t<(c.tw?1.6:1.35);t+=.03){poseTorso(c,st,t,0);rrPos(B.upperarm_l,RA);if(RA.distanceTo(c.W.l)<=reach*(st?.93:.9))break;}
   return t;
 }
 function addRider(){
   const c=RCFG[S.body]||RCFG.mama;RD.cfg=c;
   player.add(RD.root);RD.root.scale.setScalar(c.s);player.updateMatrixWorld(true);
-  c.lean0=c.lean0??solveLean(c);
+  if(!c.W)gripSolve(c,GRIP[S.body]||GRIP.mama);c.px=player.userData.steer?player.userData.steer.n.position.x:.35;c.lean0=c.lean0??solveLean(c,0);c.lean1=c.lean1??solveLean(c,1);
   RD.helm[0].visible=!c.moto;RD.helm[1].visible=!!c.moto;
   RD.cranks=[];
   if(!c.moto&&!c.mcrank){const col="#3a3945";
@@ -1330,13 +1357,14 @@ function updateRider(dt){
   const c=RD.cfg;if(!c)return;
   RD.stT+=((pl.stand?1:0)-RD.stT)*Math.min(1,dt*7);
   RD.root.updateMatrixWorld(true);RD.inv.copy(RD.root.matrixWorld).invert();
-  const phi=c.moto?0:-spin*.42;
-  poseTorso(c,RD.stT,c.lean0*(1-.2*RD.stT),phi);poseLimbs(c,phi);
+  const phi=c.moto?0:-spin*.42;RQS.setFromAxisAngle(RY,steerA());
+  {let ln=c.lean0+(c.lean1-c.lean0)*RD.stT,yw=c.moto?0:steerA();poseTorso(c,RD.stT,ln,phi,yw);
+   for(let i=0;i<2;i++){const o=armFar(c)-c.reach*.975;if(o<=0)break;ln+=o*3.2;poseTorso(c,RD.stT,ln,phi,yw);}}poseLimbs(c,phi);
   RD.cranks.forEach((k,i)=>{const a=phi+(i?Math.PI:0),px=c.bb[0]+c.cr*Math.sin(a),py=c.bb[1]+c.cr*Math.cos(a),z=k.sg*c.pw;
     k.arm.position.set((c.bb[0]+px)/2,(c.bb[1]+py)/2,z*.9);k.arm.scale.x=c.cr;k.arm.rotation.z=Math.atan2(py-c.bb[1],px-c.bb[0]);
     k.ped.position.set(px,py,z);});
   const mc=player.userData.crank;if(mc&&c.mcrank){const d=mc.a0-phi;mc.c.rotation.z=mc.c0+d;mc.l.rotation.z=mc.l0-d;mc.r.rotation.z=mc.r0-d;}
-  const st=player.userData.steer;if(st)st.n.quaternion.copy(st.q0).multiply(RQ1.setFromAxisAngle(WY,clamp(-leanNow*.9,-.22,.22)));
+  const st=player.userData.steer;if(st)st.n.quaternion.copy(st.q0).multiply(RQ1.setFromAxisAngle(WY,steerA()));
 }
 {const rl=new THREE.GLTFLoader();let rTry=0;
  const loadRider=()=>rl.load("models/rider.json",g=>{
@@ -1357,6 +1385,7 @@ function updateRider(dt){
   const names=["pelvis","spine_01","spine_02","spine_03","neck_01","Head","thigh_l","calf_l","foot_l","thigh_r","calf_r","foot_r","upperarm_l","lowerarm_l","hand_l","upperarm_r","lowerarm_r","hand_r","clavicle_l","clavicle_r"];
   names.forEach(n=>RD.rest[n]={p:RD.B[n].position.clone(),q:RD.B[n].quaternion.clone()});
   RD.inv.identity();["l","r"].forEach(k=>{RD.fq[k]=rrQuat(RD.B["foot_"+k],new THREE.Quaternion());});
+  curlHands();
   // 荷物バッグ・ヘルメット（骨に固定）
   const attach=(mesh,bone,pos,scl)=>{const M=new THREE.Matrix4().compose(pos,new THREE.Quaternion(),scl);bone.updateWorldMatrix(true,false);
     new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(M).decompose(mesh.position,mesh.quaternion,mesh.scale);bone.add(mesh);};
@@ -1364,7 +1393,7 @@ function updateRider(dt){
   RD.bag=new THREE.Mesh(geoBox,new THREE.MeshLambertMaterial({color:"#d9482b"}));attach(RD.bag,RD.B.spine_03,new THREE.Vector3(-.27,1.2,0),new THREE.Vector3(.27,.36,.35));
   const lid=new THREE.Mesh(geoBox,mat("#f4efe6"));attach(lid,RD.B.spine_03,new THREE.Vector3(-.27,1.34,0),new THREE.Vector3(.275,.03,.355));
   const strapM=mat("#2b2a33");[-.11,.11].forEach(z=>{const st_=new THREE.Mesh(geoBox,strapM);attach(st_,RD.B.spine_03,new THREE.Vector3(-.13,1.33,z),new THREE.Vector3(.05,.16,.035));
-    const st2=new THREE.Mesh(geoBox,strapM);attach(st2,RD.B.spine_03,new THREE.Vector3(.02,1.33,z),new THREE.Vector3(.2,.035,.035));});
+    const st2=new THREE.Mesh(geoBox,strapM);attach(st2,RD.B.spine_03,new THREE.Vector3(-.015,1.33,z),new THREE.Vector3(.13,.035,.035));});
   // くつ（つま先までおおう、丸いスニーカー）
   {const sg=new THREE.SphereGeometry(1,14,10);sg.translate(0,.25,0);const sm=new THREE.MeshPhongMaterial({color:"#3a3f4a",shininess:20}),so=mat("#f2f2f2");const fp=new THREE.Vector3(),bp=new THREE.Vector3();
    ["l","r"].forEach(k=>{RD.B["foot_"+k].getWorldPosition(fp);(RD.B["ball_"+k]||RD.B["foot_"+k]).getWorldPosition(bp);const d=bp.clone().sub(fp);d.y=0;const L=Math.max(.06,d.length());d.normalize();
