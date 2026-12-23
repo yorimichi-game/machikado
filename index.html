@@ -790,7 +790,7 @@ function ghostDraw(dt){const op=BT&&BT.op;if(!op){if(ghost){ghost.root.visible=f
   const lk=BT.rival||BT.look,ck=lk?lk.id:"";if(ghost&&ghost.ck!==ck){scene.remove(ghost.root);if(ghost.tag){scene.remove(ghost.tag);labels.splice(labels.indexOf(ghost.tag),1);}ghost=null;}
   if(!ghost){ghost=ghostMake(lk&&lk.col);ghost.ck=ck;}const g=ghost,nm=lk?lk.n:BT.npc?"NPC":(op.n||"相手");g.root.visible=true;
   if(g.tagT!==nm){if(g.tag){scene.remove(g.tag);labels.splice(labels.indexOf(g.tag),1);}g.tag=label(nm,"#2f7de1","#ffffff");g.tagT=nm;scene.add(g.tag);}
-  g.tag.visible=true;
+  {const cd=Math.hypot(g.x-cam.position.x,g.y-cam.position.z);g.tag.visible=cd>7.5*U;g.root.visible=cd>2.6*U;}   // カメラのすぐ前では、名札や相手で画面をふさがない
   if(BT!==g.bt){g.bt=BT;g.x=op.x;g.y=op.y;g.a=op.a;}
   if(Math.hypot(op.x-g.x,op.y-g.y)>30*U){g.x=op.x;g.y=op.y;}
   const k=Math.min(1,dt*8);g.x+=(op.x-g.x)*k;g.y+=(op.y-g.y)*k;g.a+=Math.atan2(Math.sin(op.a-g.a),Math.cos(op.a-g.a))*k;g.ph+=op.v*dt/(U*.9);
@@ -1005,9 +1005,9 @@ function waterMat(){const m=new THREE.MeshPhongMaterial({color:"#4f8fbf",specula
  // 地面の質感（車道のアスファルト・歩道の板石・駐車場のコンクリート）。画像は世界の座標でくり返し貼る
  const TL=new THREE.TextureLoader(),gtex=(f,c)=>{const t=TL.load("models/"+f);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;};
  // 芝生の質感はその場で描く（緑のまだら模様）
- const grassTex=canvasTex(256,256,c=>{c.fillStyle="#8fc275";c.fillRect(0,0,256,256);for(let n=0;n<2600;n++){const v=Math.random();c.fillStyle=v<.5?"rgba(70,120,50,.35)":v<.85?"rgba(170,210,120,.35)":"rgba(110,90,60,.25)";const x=Math.random()*256,y=Math.random()*256;c.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5);}});
+ const grassTex=canvasTex(256,256,c=>{c.fillStyle="#6c9150";c.fillRect(0,0,256,256);for(let n=0;n<2600;n++){const v=Math.random();c.fillStyle=v<.5?"rgba(48,84,36,.38)":v<.85?"rgba(138,166,92,.34)":"rgba(104,86,58,.32)";const x=Math.random()*256,y=Math.random()*256;c.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5);}});
  grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
- const GTEX={asph:[gtex("tex_asph.jpg"),6,"#c9cbd2"],side:[gtex("tex_side.jpg"),2.4,"#d3cfc8"],grav:[gtex("tex_conc.jpg"),4,"#c9c1b0"],park:[grassTex,5,"#ffffff"],void:[grassTex,7,"#c8d8b0"]};
+ const GTEX={asph:[gtex("tex_asph.jpg"),6,"#c9cbd2"],side:[gtex("tex_side.jpg"),2.4,"#d3cfc8"],grav:[gtex("tex_conc.jpg"),4,"#c9c1b0"],park:[grassTex,5,"#ffffff"],void:[grassTex,7,"#d6d8c6"]};
  for(const [k,[col,dy,po]] of Object.entries(LAYER)){const d=WD.ground[k];if(!d||!d.nt)continue;
    const v=b64(d.v,Int16Array),ix=b64(d.i,Uint32Array),pos=new Float32Array(v.length/2*3),gt=GTEX[k],uv=gt?new Float32Array(v.length):null;
    for(let n=0;n<v.length/2;n++){const x=v[n*2]/10*U,z=v[n*2+1]/10*U;pos[n*3]=x;pos[n*3+1]=gy(x,z)+dy*U;pos[n*3+2]=z;if(uv){uv[n*2]=v[n*2]/10/gt[1];uv[n*2+1]=v[n*2+1]/10/gt[1];}}
@@ -1050,7 +1050,7 @@ function waterMat(){const m=new THREE.MeshPhongMaterial({color:"#4f8fbf",specula
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
  scene.add(new THREE.Mesh(geo,shadeMat(new THREE.MeshBasicMaterial({color:"#e6e5de",side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12}))));}
 // 信号機：柱・腕・灯器（横型。左から青・黄・赤）と、歩行者用（上が赤・下が青の人の形）
-const SIGV=(()=>{const o=new THREE.Object3D(),M=new THREE.Matrix4(),L=new THREE.Matrix4(),nH=TF.heads.length,nP=TF.peds.length,grey=mat("#8d939b"),dark=mat("#41464e");
+const SIGV=(()=>{const o=new THREE.Object3D(),M=new THREE.Matrix4(),L=new THREE.Matrix4(),nH=TF.heads.length,nP=TF.peds.length,grey=nearFade(new THREE.MeshLambertMaterial({color:"#8d939b"})),dark=nearFade(new THREE.MeshLambertMaterial({color:"#41464e"}));
   const pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.12,1,8),grey,nH+nP),arm=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.11,1),grey,nH),
     box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.22,.42,.26),dark,nH),pbox=new THREE.InstancedMesh(new THREE.BoxGeometry(.36,.7,.22),dark,nP),
     lamp=new THREE.InstancedMesh(new THREE.CircleGeometry(.145,16),new THREE.MeshBasicMaterial(),nH*3),

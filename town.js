@@ -1,6 +1,9 @@
 /* 町の建物・電柱・木をつくる部品（すべてオリジナル）。
    壁・窓・看板の絵は models/ の bw_*.webp。建物の形は PLATEAU のデータ（底面・高さ・正面の向き）に合わせる */
 const TOWNFX={shade:{value:null},wh:{value:null},list:[]};
+// カメラのすぐ前に来た小物（ひさし・電柱・信号・木など）は、うすくして消す。自分の自転車が隠れないように
+const NEARF="{float nz=1./gl_FragCoord.w/15.;if(nz<3.9&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(nz-2.5)/1.4)discard;}\n";
+function nearFade(m){const old=m.onBeforeCompile,ok=m.customProgramCacheKey?m.customProgramCacheKey():"";m.onBeforeCompile=(sh,r)=>{if(old)old.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n"+NEARF);};m.customProgramCacheKey=()=>"nf"+ok;return m;}
 // 地面用：太陽の影と建物のきわの暗がりを、世界の座標で重ねる
 function shadeMat(m){const old=m.onBeforeCompile,ok=m.customProgramCacheKey?m.customProgramCacheKey():"";
   m.onBeforeCompile=(sh,r)=>{if(old)old.call(m,sh,r);sh.uniforms.tShd=TOWNFX.shade;sh.uniforms.uWH=TOWNFX.wh;
@@ -117,7 +120,7 @@ vec3 glass(vec3 c,float g){vec3 V=normalize(cameraPosition-vW),N=normalize(vNw),
 {vec3 c;float sl=length(vec2(vD.y,vD.z*.5));if(vPt<.5){float v=vP.y/vD.y*sl;c=mtl(vec2(vP.x/1.7,v/1.7),vT.a)*vT.rgb*1.45;c*=mix(.86,1.05,vP.y/vD.y);}
  else if(vPt<1.5)c=mtl(vP.xz/2.,7.)*vec3(.36,.28,.22);else if(vPt<2.5)c=mtl(vec2(vP.z,vP.y)/2.,0.)*vR.rgb*.93;else c=vT.rgb*.62;
  diffuseColor.rgb=c;}`);
- rMat.side=THREE.DoubleSide;
+ rMat.side=THREE.DoubleSide;nearFade(dMat);nearFade(rMat);
 
  /* ---- 建物の一覧をつくる ---- */
  const DIM=INST.dim,B=[],hsh=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v);},pick=(a,h)=>a[Math.min(a.length-1,Math.floor(h*a.length))];
@@ -224,7 +227,7 @@ function Geo(){const P=[],N=[],Cc=[],Rf=[],c=new THREE.Color(),m=new THREE.Matri
   // 横から見た輪郭（x:前後 y:高さ）を、幅 w に押し出す
   ext(pts,w,col,x,y,z,bev){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(s,{depth:w-(bev?bev*2:0),bevelEnabled:!!bev,bevelThickness:bev||0,bevelSize:bev||0,bevelOffset:bev?-bev:0,bevelSegments:2,curveSegments:8});g.translate(0,0,-(w-(bev?bev*2:0))/2);return o.add(g,col,x||0,y||0,z||0);},
   geo(){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3));g.setAttribute("color",new THREE.Float32BufferAttribute(Cc,3));g.setAttribute("rf",new THREE.Float32BufferAttribute(Rf,1));return g;}};return o;}
-const vcMat=()=>new THREE.MeshLambertMaterial({vertexColors:true});
+const vcMat=()=>nearFade(new THREE.MeshLambertMaterial({vertexColors:true}));
 
 /* ---- 電柱：コンクリートの柱・腕木・碍子・変圧器・足場ボルト・標識板 ---- */
 function makePoles(poles){const g=Geo(),CON="#a9a8a1",ST="#8b9094",W_="#e9e8e2";g.cyl(.10,.17,10,CON,0,5,0,10);
@@ -255,10 +258,10 @@ function makeTrees(list){let sd=7;const rr=()=>{sd=(sd*1103515245+12345)&0x7ffff
     const t=hs(1),sp=h>11?(t<.42?1:0):h<6?(t<.35?2:t<.6?3:0):(t<.2?1:t<.55?3:t<.66?2:0),cr=Math.min(4.8,Math.max(1.5,h*(sp===1?.25:.33)))*(.92+hs(2)*.16),sy=sp===1?1.55:sp===2?.62:.95,cy=h-cr*sy*.86,g_=.9+hs(3)*.2;
     o.position.set(x,y+cy*U,z);o.rotation.set(0,hs(4)*6.28,0);o.scale.set(cr*U,cr*sy*U,cr*U);o.updateMatrix();leaf.push({x,z,M:o.matrix.elements.slice(),A:[[g_*(.96+hs(5)*.08),g_,g_*.96,sp]]});
     const tr=Math.min(.42,.10+h*.022);o.position.set(x,y,z);o.scale.set(tr*U,(cy+cr*.15)*U,tr*U);o.updateMatrix();trunk.push({x,z,M:o.matrix.elements.slice()});});
-  nearSet(g,m,leaf,168,[["aL",4]]);const tm=new THREE.MeshLambertMaterial({color:"#77604c"});tm.customProgramCacheKey=()=>"bark";
+  nearSet(g,nearFade(m),leaf,168,[["aL",4]]);const tm=new THREE.MeshLambertMaterial({color:"#77604c"});tm.customProgramCacheKey=()=>"bark";
   tm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,TOWN.TX);sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vB;").replace("#include <begin_vertex>","#include <begin_vertex>\nvB=vec2(atan(position.x,position.z)/3.14159,position.y*length(instanceMatrix[1].xyz)/22.);");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vB;\n#if __VERSION__>=300\nuniform mediump sampler2DArray tM;\n#endif").replace("#include <color_fragment>","\n#if __VERSION__>=300\ndiffuseColor.rgb*=texture(tM,vec3(vB,15.)).rgb*1.35;\n#endif");};
-  nearSet(tg.geo(),tm,trunk,168);}
+  nearSet(tg.geo(),nearFade(tm),trunk,168);}
 
 /* ---- 中央分離帯などの低い植え込み ---- */
 function makeBushes(items){let g=new THREE.IcosahedronGeometry(.5,2);const p=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=1+.10*Math.sin(v.x*23+v.y*17)*Math.cos(v.z*21+v.y*9);p.setXYZ(i,v.x*n,v.y*n,v.z*n);}g.computeVertexNormals();

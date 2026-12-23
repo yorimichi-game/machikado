@@ -20,19 +20,24 @@ const STALLS=[];
   // 広く開いている方を向く
   let best=0,ba=0;for(let q=0;q<8;q++){const aa=q*Math.PI/4;let n=0;for(;n<12;n++)if(!okT(tile(x+Math.cos(aa)*(n+3)*U,y+Math.sin(aa)*(n+3)*U)))break;if(n>best){best=n;ba=aa;}}
   STALLS.push({x,y,a:ba,name:`${E.n}の露店`,kind:"ev",cat:"event",lx:x,ly:y,top:3*U,col:E.col});}}
+// 名所の正面（門やお堂の真ん前）は、見通しをふさがないように、露店を横へずらす
+for(const s of STALLS)for(const n of ["雷門","宝蔵門","浅草寺"]){const m=MK[n];if(!m)continue;const mx=m.x*U,my=m.z*U;if(Math.abs(s.x-mx)>9*U||s.y-my<-2*U||s.y-my>46*U)continue;
+  const sg=s.x<mx?-1:1;let done=false;for(let o=10;o<24&&!done;o++)for(const q of [sg,-sg]){const x=mx+q*o*U;let ok=true;for(let dx=-2;dx<=2&&ok;dx++)for(let dy=-2;dy<=2;dy++)if(!okT(tile(x+dx*U,s.y+dy*U))){ok=false;break;}
+    if(ok&&!STALLS.some(z=>z!==s&&Math.hypot(z.x-x,z.y-s.y)<5*U)){s.x=s.lx=x;s.a=q>0?Math.PI:0;done=true;break;}}}
 CATI.event=E.items;
-{const n=STALLS.length,o=new THREE.Object3D(),wood=mat("#9a6a3f"),cl=new THREE.Color();
- const ctr=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.95,1.1),wood,n),post=new THREE.InstancedMesh(new THREE.BoxGeometry(.09,2.4,.09),wood,n*4),
-   roof=new THREE.InstancedMesh(new THREE.BoxGeometry(2.8,.08,1.7),new THREE.MeshLambertMaterial(),n),nor=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6,.5),new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),n),
-   lan=new THREE.InstancedMesh(new THREE.CylinderGeometry(.17,.17,.38,12),new THREE.MeshBasicMaterial({color:"#ff5a3a"}),n*3),band=new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.13,.46,10),mat("#2b2a33"),n*3),
-   ware=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.3,.3),new THREE.MeshLambertMaterial(),n*6);
- const put=(im,i,s,lx,ly,lz,sx=1,sy=1,sz=1)=>{const c=Math.cos(s.a),sn=Math.sin(s.a);o.position.set(s.x+(lx*c-lz*sn)*U,gy(s.x,s.y)+ly*U,s.y+(lx*sn+lz*c)*U);o.rotation.set(0,Math.PI/2-s.a,0);o.scale.set(U*sx,U*sy,U*sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);};
- const WC=["#e84a5f","#ffd84d","#4a90d9","#f2f2f2","#7bc96f","#ff9f40"];
- STALLS.forEach((s,i)=>{put(ctr,i,s,.55,.48,0);[[-.05,-1.2],[-.05,1.2],[1.1,-1.2],[1.1,1.2]].forEach(([a,b],k)=>put(post,i*4+k,s,a,1.2,b));
-   put(roof,i,s,.5,2.42,0);roof.setColorAt(i,cl.set(i%2?"#f2f2f2":E.col));put(nor,i,s,1.12,2.1,0);nor.setColorAt(i,cl.set(E.col));
-   for(let k=0;k<3;k++){put(lan,i*3+k,s,1.25,1.95,(k-1)*.95);put(band,i*3+k,s,1.25,1.95,(k-1)*.95,1,1,1);}
-   for(let k=0;k<6;k++){put(ware,i*6+k,s,.75+(k%2)*.3,1.1,-.9+Math.floor(k/2)*.9);ware.setColorAt(i*6+k,cl.set(WC[(i+k)%WC.length]));}});
- [ctr,post,roof,nor,lan,band,ware].forEach(m=>{m.frustumCulled=false;if(m.instanceColor)m.instanceColor.needsUpdate=true;scene.add(m);});}
+{const n=STALLS.length,o=new THREE.Object3D(),W_="#a8794a",g=Geo(),c2="#f7f2e6",GD=["#e84a5f","#ffd84d","#4a90d9","#f7f2e6","#7bc96f","#ff9f40","#b26be0"];
+ // 正面は +X。屋根はしま模様、台の前は布、ちょうちんと品物つき
+ for(const [a,b] of [[-.75,-1.25],[-.75,1.25],[.75,-1.25],[.75,1.25]])g.box(.08,2.5,.08,W_,a,1.25,b);g.box(1.0,.06,2.6,W_,.25,.95,0).box(.05,.9,2.6,E.col,.76,.48,0).box(.055,.14,2.6,c2,.765,.86,0);for(const q of [-1.2,-.4,.4,1.2])g.box(.056,.72,.05,c2,.766,.42,q);
+ g.box(.05,1.5,2.5,"#6d4c33",-.74,1.5,0);for(const y of [1.25,1.65,2.05])g.box(.3,.03,2.4,W_,-.6,y,0);
+ for(let i=0;i<9;i++){const z=-1.4+i*.35,c=i%2?c2:E.col;g.box(1.15,.04,.35,c,.62,2.55,z,0,0,-.30).box(1.1,.04,.35,c,-.48,2.57,z,0,0,.28).box(.02,.22,.33,c,1.19,2.27,z);}g.box(.06,.06,3.2,W_,.05,2.74,0);
+ for(let k=0;k<3;k++){const z=(k-1)*1.0;g.sph(.16,"#e23a24",1.12,1.92,z,1,1.15,1,12).cyl(.10,.10,.05,"#1d1714",1.12,2.09,z,10).cyl(.10,.10,.05,"#1d1714",1.12,1.75,z,10);}
+ for(let i=0;i<4;i++)for(let j=0;j<7;j++){const q=(i*3+j*5)%7;if((i+j)%3===0)g.box(.17,.13,.22,GD[q],-.12+i*.22,1.05,-1.08+j*.36);else g.sph(.095,GD[q],-.12+i*.22,1.06,-1.08+j*.36,1,.95,1,7);}
+ for(let y=0;y<3;y++)for(let j=0;j<8;j++)g.box(.12,.2,.2,GD[(y*2+j*3)%7],-.6,1.37+y*.4,-1.05+j*.3);
+ const im=new THREE.InstancedMesh(g.geo(),vcMat(),n);im.frustumCulled=false;STALLS.forEach((s,i)=>{o.position.set(s.x+Math.cos(s.a)*.5*U,gy(s.x,s.y)+.02*U,s.y+Math.sin(s.a)*.5*U);o.rotation.set(0,-s.a,0);o.scale.setScalar(U*1.12);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
+ // 品物の名前の看板
+ const names=[...new Set(E.items.map(x=>x[0]))].slice(0,6),bg=new THREE.PlaneGeometry(2.5,.5);names.forEach((nm,k)=>{const L=STALLS.filter((_,i)=>i%names.length===k);if(!L.length)return;
+   const tx=canvasTex(512,102,c=>{c.fillStyle="#fff6df";c.fillRect(0,0,512,102);c.fillStyle=E.col;c.fillRect(0,0,512,8);c.fillRect(0,94,512,8);c.fillStyle="#2b2320";c.textAlign="center";c.textBaseline="middle";let f=62;do{c.font=`900 ${f}px "Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif`;f-=4;}while(c.measureText(nm).width>470&&f>20);c.fillText(nm,256,53);});
+   const m=new THREE.InstancedMesh(bg,new THREE.MeshLambertMaterial({map:tx}),L.length);m.frustumCulled=false;L.forEach((s,i)=>{const r=1.12*1.22+.5;o.position.set(s.x+Math.cos(s.a)*r*U,gy(s.x,s.y)+2.9*U,s.y+Math.sin(s.a)*r*U);o.rotation.set(0,Math.PI/2-s.a,0);o.scale.setScalar(U);o.updateMatrix();m.setMatrixAt(i,o.matrix);});scene.add(m);});}
 // お祭りの名前の看板（空に浮かぶ）
 const SIGN=label(`🎐${E.n}`,"#fff3c4","#2b2a33");SIGN.scale.set(96,24,1);SIGN.position.set(cen[0],gy(cen[0],cen[1])+16*U,cen[1]);scene.add(SIGN);
 labels.splice(labels.indexOf(SIGN),1);
@@ -50,20 +55,33 @@ if(E.parade){
   const kind=E.parade,N=kind==="mikoshi"?18:kind==="samba"?22:16;
   PAR={pts,L,len:L[L.length-1],d:0,dir:1,sp:1.1*U,kind,N,x:pts[0][0],y:pts[0][1],a:0,hitT:0};
   const g=new THREE.Group();PAR.g=g;scene.add(g);
-  // 人（体＋頭）。神輿は担ぎ手、サンバは踊り手、時代行列は昔の衣装
-  const body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.24,1.1,8),new THREE.MeshLambertMaterial(),N),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,10,8),mat("#e7b48c"),N),
-    hat=new THREE.InstancedMesh(kind==="samba"?new THREE.ConeGeometry(.28,.7,8):new THREE.CylinderGeometry(.15,.15,.09,10),new THREE.MeshLambertMaterial(),N),legs=new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.75,.18),mat("#2b2a33"),N);
-  const cl=new THREE.Color(),SAM=["#ff3b7f","#ffd000","#00c2a8","#9b4dff","#ff7a00","#2fb5e8"],JID=["#8a3b4a","#2c3e66","#c9a227","#3f6b5a","#e8e1d0","#5b2a6e"];
-  for(let i=0;i<N;i++){body.setColorAt(i,cl.set(kind==="mikoshi"?(i%3?"#1f3f78":"#f2f2f2"):kind==="samba"?SAM[i%SAM.length]:JID[i%JID.length]));hat.setColorAt(i,cl.set(kind==="mikoshi"?"#f2f2f2":kind==="samba"?SAM[(i+2)%SAM.length]:"#2b2a33"));}
-  [body,head,hat,legs].forEach(m=>{m.frustumCulled=false;scene.add(m);});PAR.im={body,head,hat,legs};
-  // 神輿（黒い台・金色の胴・屋根・てっぺんの鳳凰）と担ぎ棒
-  if(kind==="mikoshi"||kind==="jidai"){const mk=new THREE.Group(),gold=new THREE.MeshPhongMaterial({color:"#d9a400",shininess:60,specular:"#fff2b0"}),blk=mat("#1d1a17");
-    const bx=(w,h,d,m,y)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.y=y;mk.add(b);return b;};
-    bx(1.5,.25,1.5,blk,1.25);bx(1.1,.7,1.1,gold,1.7);const rf=new THREE.Mesh(new THREE.ConeGeometry(1.15,.7,4),blk);rf.rotation.y=Math.PI/4;rf.position.y=2.4;mk.add(rf);
-    const top=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),gold);top.position.y=2.85;mk.add(top);
-    [-.55,.55].forEach(z=>{const p_=new THREE.Mesh(new THREE.BoxGeometry(4.6,.12,.12),mat("#c9b48c"));p_.position.set(0,1.15,z);mk.add(p_);});
-    if(kind==="jidai"){mk.scale.set(.8,.8,.8);}
-    mk.scale.multiplyScalar(U);g.add(mk);PAR.mk=mk;}}
+  // 人：胴・肌・腕・足・頭のかざりに分けて、ふりつけで動かす（正面は +X、身長1.7mの形をこの町の人の大きさに合わせる）
+  const cl=new THREE.Color(),SAM=["#ff3b7f","#ffc400","#00b89c","#8f45f0","#ff6a00","#1fa8e0"],JID=["#8a3b4a","#2c3e66","#b8922a","#3f6b5a","#d8cfb8","#5b2a6e"],SKN=["#e9b98f","#d9a273","#c68a5c","#f0c7a2"],WH="#ffffff",mk1=(g,vc)=>{const m=new THREE.InstancedMesh(g.geo(),vc||vcMat(),N);for(let i=0;i<N;i++)m.setColorAt(i,cl.set(WH));m.frustumCulled=false;scene.add(m);return m;};
+  const tor=Geo(),skin=Geo(),hat=Geo(),arm=Geo(),leg=Geo();skin.sph(.105,WH,.01,1.57,0,.95,1.15,.9,14).cyl(.045,.05,.12,WH,0,1.43,0,8);
+  if(kind==="samba"){skin.cyl(.125,.105,.26,WH,0,1.13,0,12).sph(.13,WH,0,1.33,0,.75,.7,1.12,12).sph(.15,WH,0,.95,0,.85,.7,1.05,12);
+    for(const q of [-1,1])tor.sph(.075,WH,.075,1.29,q*.065,.9,.85,1,10);tor.tor(.115,.02,WH,0,1.27,0,Math.PI/2,0,0,5,16);tor.cyl(.155,.165,.08,WH,0,.95,0,14).cyl(.168,.168,.02,"#ffe9a0",0,.99,0,14);
+    // 腰の羽根
+    for(let i=0;i<11;i++){const a=Math.PI*.5+(i/10)*Math.PI;tor.sph(.5,i%2?WH:"#e8e8e8",Math.cos(a)*.24,.80,Math.sin(a)*.24,.18,.62,.18,7);}
+    // 頭と背中の大きな羽根
+    hat.sph(.115,"#2a1c16",-.01,1.61,0,1,1.05,.98,12).tor(.10,.022,"#ffe08a",.01,1.635,0,Math.PI/2,0,0,6,18);for(let i=0;i<11;i++){const a=(i-5)*.27,L=.36+.08*Math.cos(a*2);hat.add(new THREE.SphereGeometry(.5,7,6),i%2?WH:"#dcdcdc",-.05,1.66+Math.cos(a)*L*.75,Math.sin(a)*L*.75,a,0,0,.07,L*1.35,.13);}
+    for(let i=0;i<13;i++){const a=(i-6)*.29,L=.62+.10*Math.cos(a*3);hat.add(new THREE.SphereGeometry(.5,7,6),i%2?"#e2e2e2":WH,-.17,1.22+Math.cos(a)*L*.72,Math.sin(a)*L*.72,a,0,0,.06,L*1.3,.17);}
+    arm.cyl(.036,.030,.27,WH,0,-.135,0,8).cyl(.030,.024,.25,WH,0,-.39,0,8).sph(.034,WH,0,-.54,0,1,1.3,.8,8);leg.cyl(.078,.055,.42,WH,0,-.21,0,9).cyl(.055,.035,.42,WH,0,-.62,0,9).box(.17,.07,.075,"#ffd98a",.03,-.88,0);}
+  else if(kind==="mikoshi"){tor.cyl(.20,.21,.52,WH,0,1.17,0,12).cyl(.20,.24,.24,WH,0,.83,0,12).cyl(.215,.215,.07,"#e9e4d6",0,.98,0,12);tor.box(.02,.62,.06,"#f7f4ea",.205,1.08,.05).box(.02,.62,.06,"#f7f4ea",.205,1.08,-.05).cyl(.11,.11,.004,"#f7f4ea",-.215,1.22,0,16,0,0,Math.PI/2);
+    hat.sph(.112,"#1d1714",-.012,1.605,0,1,1.05,1,12).tor(.105,.018,"#f7f4ea",.0,1.60,0,Math.PI/2,0,0,6,18).box(.05,.03,.09,"#f7f4ea",-.11,1.61,0);
+    arm.cyl(.062,.066,.26,WH,0,-.12,0,8).cyl(.034,.027,.28,"#e0b088",0,-.38,0,8).sph(.036,"#e0b088",0,-.54,0,1,1.2,.8,8);leg.cyl(.088,.062,.42,"#f4f1e8",0,-.21,0,9).cyl(.058,.045,.40,"#f4f1e8",0,-.61,0,9).box(.20,.07,.09,"#22252d",.03,-.88,0);}
+  else{tor.cyl(.17,.20,.55,WH,0,1.15,0,12).cyl(.20,.27,.82,WH,0,.48,0,14).cyl(.212,.212,.17,"#d9b04a",0,.97,0,12).box(.10,.20,.22,"#d9b04a",-.22,.99,0);hat.sph(.118,"#17120f",-.012,1.60,0,1,1.05,1.05,12).sph(.05,"#17120f",-.05,1.74,0,1.3,.8,1,8);
+    arm.cyl(.055,.13,.46,WH,0,-.22,0,9).sph(.032,"#e0b088",0,-.49,0,1,1.2,.8,8);leg.box(.18,.06,.08,"#2b2320",.03,-.88,0);}
+  const im={tor:mk1(tor),skin:mk1(skin),hat:mk1(hat),armL:mk1(arm),armR:mk1(arm),legL:mk1(leg),legR:mk1(leg)};
+  for(let i=0;i<N;i++){const sk=SKN[i%4],c1=kind==="mikoshi"?(i%3?"#27539a":"#c9341f"):kind==="samba"?SAM[i%6]:JID[i%6];im.tor.setColorAt(i,cl.set(c1));im.skin.setColorAt(i,cl.set(sk));if(kind==="samba"){im.hat.setColorAt(i,cl.set(c1));for(const k of ["armL","armR","legL","legR"])im[k].setColorAt(i,cl.set(sk));}else for(const k of ["armL","armR"])im[k].setColorAt(i,cl.set(c1));}
+  PAR.im=im;
+  // 神輿：黒い漆の台、金の飾り、反りのある屋根、てっぺんの鳳凰、赤いひも、担ぎ棒
+  if(kind==="mikoshi"||kind==="jidai"){const g2=Geo(),K="#1a1512",Gd="#dba92e",R_="#c2271c";g2.set(.5);g2.box(1.7,.16,1.7,K,0,1.22,0).box(1.56,.12,1.56,Gd,0,1.36,0).box(1.42,.14,1.42,K,0,1.48,0);
+    for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])g2.cyl(.05,.05,.78,Gd,a*.5,1.93,b*.5,10).cyl(.035,.035,.34,R_,a*.72,1.60,b*.72,8).sph(.055,Gd,a*.72,1.80,b*.72,1,1,1,8);g2.box(.86,.76,.86,"#8a2016",0,1.93,0);for(const q of [-1,1])g2.box(.02,.6,.52,Gd,q*.44,1.93,0).box(.52,.6,.02,Gd,0,1.93,q*.44).box(1.5,.05,.05,R_,0,1.66,q*.72).box(.05,.05,1.5,R_,q*.72,1.66,0);
+    g2.box(1.24,.10,1.24,Gd,0,2.36,0);const rf=[[1.24,2.42],[.86,2.58],[.50,2.86],[.22,3.12],[.16,3.18]];for(let i=0;i+1<rf.length;i++)g2.add(new THREE.CylinderGeometry(rf[i+1][0]*1.414/1.414*1.0,rf[i][0],rf[i+1][1]-rf[i][1],4,1),K,0,(rf[i][1]+rf[i+1][1])/2,0,0,Math.PI/4,0);
+    for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]]){for(let i=0;i+1<rf.length;i++)g2.rod(.035,Gd,[a*rf[i][0]*.707,rf[i][1]+.01,b*rf[i][0]*.707],[a*rf[i+1][0]*.707,rf[i+1][1]+.01,b*rf[i+1][0]*.707],6);g2.tor(.07,.02,Gd,a*.92,2.52,b*.92,0,Math.atan2(a,b),0,5,10);g2.rod(.022,R_,[a*.86,2.42,b*.86],[a*.74,1.44,b*.74],6).sph(.05,Gd,a*.86,2.33,b*.86,1,1.5,1,8);}
+    g2.cyl(.10,.16,.10,Gd,0,3.22,0,10).sph(.11,Gd,0,3.36,0,1.5,.9,.8,10).rod(.03,Gd,[.10,3.40,0],[.20,3.56,0],6).sph(.045,Gd,.21,3.58,0,1,1,1,8);for(const q of [-1,1])g2.add(new THREE.SphereGeometry(.5,8,6),Gd,-.05,3.50,q*.17,q*.7,0,.3,.16,.50,.05);for(let i=-1;i<=1;i++)g2.add(new THREE.SphereGeometry(.5,8,6),Gd,-.26,3.50,i*.07,i*.25,0,.8,.07,.52,.06);
+    g2.set(.1);for(const z of [-.62,.62])g2.box(5.4,.13,.13,"#cdb285",0,1.08,z);for(const x of [-1.9,1.9])g2.box(.13,.13,2.3,"#cdb285",x,1.20,0);
+    const mk=new THREE.Group();mk.add(new THREE.Mesh(g2.geo(),SHM.get()));mk.scale.setScalar(U*(kind==="jidai"?1.0:1.25));g.add(mk);PAR.mk=mk;}}
 const OBJ=new THREE.Object3D();
 function parTick(dt){const P=PAR;if(!P)return;P.d+=P.sp*P.dir*dt;if(P.d>P.len){P.d=P.len;P.dir=-1;}if(P.d<0){P.d=0;P.dir=1;}
   let k=1;while(k<P.L.length-1&&P.L[k]<P.d)k++;const a=P.pts[k-1],b=P.pts[k],t=(P.d-P.L[k-1])/Math.max(1e-6,P.L[k]-P.L[k-1]);
@@ -78,18 +96,18 @@ function parTick(dt){const P=PAR;if(!P)return;P.d+=P.sp*P.dir*dt;if(P.d>P.len){P
 function parDraw(t){const P=PAR;if(!P)return;const vis=Math.hypot(P.x-cam.position.x,P.y-cam.position.z)<260*U;P.g.visible=vis;for(const k in P.im)P.im[k].visible=vis;if(!vis)return;
   const c=Math.cos(P.a),s=Math.sin(P.a),y0=gy(P.x,P.y),bob=P.kind==="mikoshi"?Math.abs(Math.sin(t*5.5))*.12:0;
   if(P.mk){P.mk.position.set(P.x,y0+bob*U,P.y);P.mk.rotation.set(0,-P.a,Math.sin(t*5.5)*.03);}
-  const {body,head,hat,legs}=P.im;
+  const I=P.im,H=1.5,K=P.kind,LM=parDraw.m||(parDraw.m=new THREE.Matrix4()),LR=parDraw.r||(parDraw.r=new THREE.Matrix4()),LE=parDraw.e||(parDraw.e=new THREE.Euler());
+  const limb=(im,i,x,y,z,rx,rz)=>{LR.makeRotationFromEuler(LE.set(rx,0,rz,"XYZ")).setPosition(x,y,z);im.setMatrixAt(i,LM.multiplyMatrices(OBJ.matrix,LR));};
   for(let i=0;i<P.N;i++){let lx,lz;
-    if(P.kind==="mikoshi"){if(i<16){lx=(Math.floor(i/2)-3.5)*.56;lz=(i%2?1:-1)*.85;}else{lx=3.1;lz=(i%2?1:-1)*.6;}}
-    else{const col=i%3,row=Math.floor(i/3);lx=-row*1.6;lz=(col-1)*1.4;}
-    const jump=P.kind==="samba"?Math.abs(Math.sin(t*6+i))*.25:P.kind==="mikoshi"?bob:0,sway=P.kind==="samba"?Math.sin(t*3+i)*.4:0;
-    const x=P.x+(lx*c-lz*s)*U,z=P.y+(lx*s+lz*c)*U,yy=gy(x,z)+jump*U;
-    OBJ.rotation.set(0,-P.a+sway,0);OBJ.scale.set(U,U,U);
-    OBJ.position.set(x,yy+.38*U,z);OBJ.updateMatrix();legs.setMatrixAt(i,OBJ.matrix);
-    OBJ.position.set(x,yy+1.2*U,z);OBJ.updateMatrix();body.setMatrixAt(i,OBJ.matrix);
-    OBJ.position.set(x,yy+1.88*U,z);OBJ.updateMatrix();head.setMatrixAt(i,OBJ.matrix);
-    OBJ.position.set(x,yy+(P.kind==="samba"?2.3:2.0)*U,z);OBJ.updateMatrix();hat.setMatrixAt(i,OBJ.matrix);}
-  for(const k in P.im)P.im[k].instanceMatrix.needsUpdate=true;}
+    if(K==="mikoshi"){if(i<16){lx=(Math.floor(i/2)-3.5)*.92;lz=(i%2?1:-1)*1.12;if(Math.abs(lx)<1.2)lz*=1.45;}else{lx=4.6;lz=(i%2?1:-1)*.8;}}
+    else{const col=i%3,row=Math.floor(i/3);lx=-row*2.3-(K==="jidai"?3.4:0);lz=(col-1)*2.1+(row%2?.5:0);}
+    const sa=K==="samba",ph=t*(sa?7.4:K==="mikoshi"?5.5:3.2)+(sa?i*.35:i%2*3.14),sw=Math.sin(ph),jump=sa?Math.abs(Math.sin(ph))*.07:K==="mikoshi"?bob*.8:0,sway=sa?Math.sin(t*1.85+i*.8)*.45:0,tilt=sa?Math.sin(ph)*.10:0;
+    const x=P.x+(lx*c-lz*s)*U,z=P.y+(lx*s+lz*c)*U;
+    OBJ.rotation.set(tilt,-P.a+sway,0);OBJ.scale.setScalar(U*H);OBJ.position.set(x,gy(x,z)+(jump+.06)*U,z);OBJ.updateMatrix();for(const k of ["tor","skin","hat"])I[k].setMatrixAt(i,OBJ.matrix);
+    if(sa){const u=Math.sin(ph*.5+i);limb(I.armL,i,0,1.36,-.165,2.15+u*.45,.25*sw);limb(I.armR,i,0,1.36,.165,-2.15+u*.45,-.25*sw);limb(I.legL,i,0,.93,-.075,-.04,.42*sw);limb(I.legR,i,0,.93,.075,.04,-.42*sw);}
+    else if(K==="mikoshi"){const inn=lz>0;limb(I.armL,i,0,1.36,-.21,inn?-.5:.15,inn?2.5:.35*sw);limb(I.armR,i,0,1.36,.21,inn?-.15:.5,inn?-.35*sw:2.5);limb(I.legL,i,0,.92,-.09,0,.4*sw);limb(I.legR,i,0,.92,.09,0,-.4*sw);}
+    else{limb(I.armL,i,0,1.36,-.19,.12,.45+.12*sw);limb(I.armR,i,0,1.36,.19,-.12,.45-.12*sw);limb(I.legL,i,.05*sw,.92,-.07,0,.10*sw);limb(I.legR,i,-.05*sw,.92,.07,0,-.10*sw);}}
+  for(const k in I)I[k].instanceMatrix.needsUpdate=true;}
 // 車：行列の手前で止まる
 function blockCar(c){const P=PAR;if(!P)return false;const dx=P.x-c.x,dy=P.y-c.y,d=Math.hypot(dx,dy);if(d>22*U)return false;return dx*Math.cos(c.ang)+dy*Math.sin(c.ang)>0;}
 
