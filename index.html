@@ -16,7 +16,7 @@ canvas{display:block}
 #btbar{left:50%;transform:translateX(-50%);top:calc(136px + env(safe-area-inset-top));padding:7px 14px;font-size:14px;font-weight:bold;white-space:nowrap;background:#2b2a33;color:#fff}
 .tg{display:inline-block;font-size:11px;line-height:1.5;padding:0 5px;margin:0 3px 2px 0;border-radius:6px;background:#f1ead8;font-weight:normal}
 .tw{background:#ffe1a8}.tm{background:#d7f0c8}.to{background:#dfe8ff}.tc{background:#f6d3e6}.st{color:#e0a000;letter-spacing:-1px}
-.ttl{font-size:24px;letter-spacing:2px}.setb{background:#f6f1e3;border-radius:10px;padding:8px 10px;margin:6px 0}
+#panel .ttl{margin:0 0 8px;text-align:center;line-height:0}.ttl img{width:min(250px,72%);height:auto}.setb{background:#f6f1e3;border-radius:10px;padding:8px 10px;margin:6px 0}
 .setb label{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.setb input[type=range]{flex:1}.setb input:not([type]){flex:1;font-size:15px;padding:5px 8px;border:2px solid #2b2a33;border-radius:8px}
 .setb span{width:28px;text-align:right}
 #job{left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));padding:6px 12px;font-size:12px;text-align:left;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -831,7 +831,7 @@ const VIEWS={
  map(){return `<h2>町の地図</h2><canvas id="bigmap" style="display:block;margin:0 auto;border:2px solid #2b2a33;border-radius:8px;touch-action:none"></canvas>
   <p style="font-size:12px;margin-top:6px"><span style="color:#d9a400">▲</span>自分　<span style="color:#ff2d1f">●</span>行き先　<span style="color:#ff9d00">●</span>チラシ　<span style="color:#9b4dff">●</span>落とし物　<span style="color:#1faa59">●</span>返す場所　<span style="color:#2f7de1">●</span>自転車屋　<span style="color:#d9482b">■</span>ジム　<span style="color:#2b2a33">■</span>宅配営業所</p>
   <div class="row"><span></span><button data-a="close">閉じる</button></div>`;},
- menu(){const bv=Math.round(SET.bgm*100),sv=Math.round(SET.se*100);return `<h2 class="ttl">まちかど宅配便</h2>
+ menu(){const bv=Math.round(SET.bgm*100),sv=Math.round(SET.se*100);return `<h2 class="ttl"><img src="logo.svg" width="647" height="337" alt="まちかど宅配便"></h2>
   <div class="setb"><label>プレイヤー名<input id="pname" maxlength="12" value="${escH(S.name||"")}" placeholder="配達員" autocomplete="off"></label>
   <label>BGM<input type="range" id="vbgm" min="0" max="100" step="5" value="${bv}"><span id="vbgmv">${bv}</span></label>
   <label>効果音<input type="range" id="vse" min="0" max="100" step="5" value="${sv}"><span id="vsev">${sv}</span></label></div>

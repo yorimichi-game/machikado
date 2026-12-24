@@ -13,6 +13,7 @@
 - 信号機・横断歩道の位置：© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors（ODbL）
 - 乗り手・通行人の人型モデル：[Quaternius](https://quaternius.com/)（CC0）
 - コンクリートの画像（`models/tex_conc.jpg`）：[ambientCG](https://ambientcg.com/)（CC0）
+- タイトルのロゴの文字：[Potta One](https://github.com/go108go/Potta)（SIL Open Font License 1.1）を変形して使用
 - 3D表示：[three.js](https://threejs.org/)（MIT）、[meshoptimizer](https://github.com/zeux/meshoptimizer)（MIT）
 
 建物・浅草寺・乗り物・車・小物の形や絵、曲、効果音は、このゲームのために作ったものです。
