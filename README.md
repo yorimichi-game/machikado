@@ -6,6 +6,8 @@
 
 スマホでもパソコンでも、インストールなしで遊べます。
 
+公開しているページでは、遊ばれた回数などをGoogleアナリティクスで計測しています（[くわしく](https://yorimichi-game.github.io/#analytics)）。
+
 ## 使っているデータと素材
 
 - 町の形（建物・道路・土地利用・樹木）：国土交通省 [PLATEAU](https://www.mlit.go.jp/plateau/) の3D都市モデルを加工して作成
